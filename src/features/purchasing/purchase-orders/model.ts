@@ -22,6 +22,8 @@ export type PurchaseOrderLine = {
 }
 
 export type PurchaseOrder = {
+  companyId?: number
+  movementType?: string
   id: number
   number: string
   supplierOrderNumber: string
@@ -193,6 +195,8 @@ export type PurchaseOrderEditProduct = {
 
 export type PurchaseOrderCreateDefaults = {
   movement: string
+  movementType: string
+  movements: Array<{ code: string; description: string }>
   today: string
   from: string
   dueAt: string
@@ -220,6 +224,7 @@ export type PurchaseOrderCreateSupplier = PurchaseOrder["supplier"] & {
 }
 
 export type PurchaseOrderCreateInput = {
+  movementType?: string
   requestKey: string
   supplierCode: string
   supplierOrderNumber: string

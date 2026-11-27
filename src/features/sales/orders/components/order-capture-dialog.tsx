@@ -8,6 +8,7 @@ import { captureCurrencyName, captureHeaderSchema, captureLineSchema, isBelowCap
 import { captureCustomerMatchesQuery, captureCustomerQuery, captureOptionsQuery, captureProductMatchesQuery, captureProductQuery } from "@/features/sales/orders/capture-logic"
 import { orderKeys } from "@/features/sales/orders/logic"
 import { companySessionKey } from "@/features/startup/multicia/logic"
+import { DocumentBranchSelect } from "@/features/startup/multicia/components/document-branch-select"
 import { saveCapturedOrder } from "@/features/sales/orders/services/order-capture-service"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { notifications } from "@/shared/notifications/notifications"
@@ -33,9 +34,9 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
   onSaved: (order: Order) => void
 }) {
   const queryClient = useQueryClient()
-  const companyId = Number(sessionStorage.getItem(companySessionKey) ?? "1")
+  const [companyId, setCompanyId] = useState(() => Number(sessionStorage.getItem(companySessionKey) ?? "1"))
   const options = useQuery(captureOptionsQuery(companyId))
-  const movement = options.data?.types.find(type => type.code === "P")
+  const movement = options.data?.types[0]
   const [stage, setStage] = useState<"warehouse" | "capture" | "comments" | "continue">("warehouse")
   const [customer, setCustomer] = useState<CaptureCustomer | null>(null)
   const [product, setProduct] = useState<CaptureProduct | null>(null)
@@ -126,7 +127,8 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
         if (version !== lookupVersion.current) return
         if (matches.length > 1) { openProductSearch(code); return }
       }
-      const value = await queryClient.fetchQuery(captureProductQuery(code, form.getValues("warehouse"), "P", form.getValues("customerCode")))
+      const value = await queryClient.fetchQuery(captureProductQuery(code, form.getValues("warehouse"),
+        form.getValues("typeCode"), form.getValues("customerCode"), companyId))
       if (version !== lookupVersion.current || lineForm.getValues("productCode").trim() !== code) return
       applyProduct(value, fromSearch)
     } catch (e) {
@@ -223,7 +225,11 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
         {(error || errors.length > 0 || options.isError) && <Alert variant="destructive"><AlertDescription>{error || errors.join(" · ") || getApiErrorMessage(options.error)}</AlertDescription>{options.isError && <Button size="sm" onClick={() => void options.refetch()}>Reintentar</Button>}</Alert>}
         {discard ? <div className="grid gap-2"><p>¿Descartar la captura sin guardar?</p><div className="flex gap-2"><Button size="sm" onClick={() => onOpenChange(false)}>Sí, descartar</Button><Button size="sm" variant="outline" onClick={() => setDiscard(false)}>Continuar captura</Button></div></div> : stage === "warehouse" ? <>
           <h3 className="font-semibold">Almacén</h3>
-          {options.isPending ? <Spinner /> : <div className="max-h-72 overflow-auto border"><table className="w-full text-left"><thead><tr><th>Almacén</th><th>Descripción</th></tr></thead><tbody>{options.data?.warehouses.map(w => <tr key={w.code} className="border-t hover:bg-muted"><td colSpan={2}><button className="grid w-full grid-cols-[5rem_1fr] p-2 text-left" onClick={() => { form.setValue("warehouse", w.code); setStage("capture") }}><span>{w.code}</span><span>{w.description}</span></button></td></tr>)}</tbody></table>{options.data?.warehouses.length === 0 && <p className="p-2">No hay almacenes disponibles.</p>}</div>}
+          <DocumentBranchSelect value={companyId} onChange={setCompanyId} />
+          {options.isPending ? <Spinner /> : <div className="max-h-72 overflow-auto border"><table className="w-full text-left"><thead><tr><th>Almacén</th><th>Descripción</th></tr></thead><tbody>{options.data?.warehouses.map(w => <tr key={w.code} className="border-t hover:bg-muted"><td colSpan={2}><button className="grid w-full grid-cols-[5rem_1fr] p-2 text-left" disabled={!movement} onClick={() => {
+            if (!movement) return
+            form.setValue("typeCode", movement.code); form.setValue("warehouse", w.code); setStage("capture")
+          }}><span>{w.code}</span><span>{w.description}</span></button></td></tr>)}</tbody></table>{options.data?.warehouses.length === 0 && <p className="p-2">No hay almacenes disponibles.</p>}</div>}
           <Button size="sm" variant="outline" onClick={close}>Cancelar</Button>
         </> : stage === "continue" ? <>
           <p className="font-semibold">{saved?.number} guardado · Cotización · {money(saved?.totals.total ?? 0)} {saved?.currencyId === 1 ? "DOLARES" : "PESOS"}</p>

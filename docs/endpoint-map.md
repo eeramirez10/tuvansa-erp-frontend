@@ -14,6 +14,14 @@ contexto antes de ejecutar los loaders del ERP. Sin contexto válido redirige a
 parámetros y fragmento. Cerrar sesión borra la selección de esa pestaña y
 regresa a `/ingresar`.
 
+### Multicía al generar documentos
+
+| Control | Endpoint y selección |
+| --- | --- |
+| Pedidos → Alta → Multicía del documento | `GET /sales/orders/capture/options?companyId=:id` devuelve el tipo y almacén de la multicía. La consulta de producto y `POST /sales/orders/capture` usan el mismo `companyId` y tipo. |
+| Órdenes de compra → Alta → Tipo de movimiento | `GET /purchasing/purchase-orders/create?companyId=:id&movementType=:clave` devuelve los tipos elegibles y sus valores de captura. Proveedores y `POST /purchasing/purchase-orders` reciben la misma selección. |
+| Recepciones → Nueva recepción | `GET /purchasing/purchase-receptions/create?orderNumber=:folio` muestra multicía y tipo resueltos a partir de la orden. `POST /purchasing/purchase-receptions` vuelve a comprobar el vínculo antes de guardar. |
+
 ## Proscai · Datos Generales
 
 **Proscai → Datos Generales** y **F10** abren `/datos-generales` con la

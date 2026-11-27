@@ -7,9 +7,9 @@ import { getCaptureCustomer, getCaptureOptions, getCaptureProduct, getCapturePro
 export const captureOptionsQuery = (companyId: number) => queryOptions({ queryKey: [...orderKeys.all, "capture", "options", companyId], queryFn: ({signal}) => getCaptureOptions(companyId, signal), staleTime: 0 })
 export const captureCustomerQuery = (code: string) => queryOptions({ queryKey: [...orderKeys.all, "capture", "customer", code], queryFn: ({signal}) => getCaptureCustomer(code, signal), staleTime: 0 })
 export const captureCustomerMatchesQuery = (criteria: CaptureCustomerSearchCriteria) => queryOptions({ queryKey: [...orderKeys.all, "capture", "customer-matches", criteria.code ?? "", criteria.name ?? "", criteria.taxId ?? ""], queryFn: ({signal}) => searchCaptureCustomers(criteria, signal), staleTime: 0 })
-export const captureProductQuery = (code: string, warehouse: string, typeCode: string, customerCode: string) => {
+export const captureProductQuery = (code: string, warehouse: string, typeCode: string, customerCode: string, companyId = 1) => {
   const warehouseCode = normalizeOrderWarehouse(warehouse)
-  return queryOptions({ queryKey: [...orderKeys.all, "capture", "product", code, warehouseCode, typeCode, customerCode], queryFn: ({signal}) => getCaptureProduct(code, warehouseCode, typeCode, customerCode, signal), staleTime: 0 })
+  return queryOptions({ queryKey: [...orderKeys.all, "capture", "product", code, warehouseCode, typeCode, customerCode, companyId], queryFn: ({signal}) => getCaptureProduct(code, warehouseCode, typeCode, customerCode, companyId, signal), staleTime: 0 })
 }
 export const captureProductMatchesQuery = (criteria: CaptureProductSearchCriteria, warehouse: string) => {
   const warehouseCode = normalizeOrderWarehouse(warehouse)

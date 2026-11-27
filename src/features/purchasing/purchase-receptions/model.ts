@@ -55,6 +55,8 @@ export type PurchaseReceptionLine = {
 }
 
 export type PurchaseReception = {
+  companyId?: number
+  movementType?: string
   id: number
   number: string
   orderNumber: string

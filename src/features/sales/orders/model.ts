@@ -23,6 +23,8 @@ export type OrderLine = {
 }
 
 export type Order = {
+  companyId?: number
+  movementType?: string
   storage?: { source: "postgres"; legacyId: number | null; revision: number }
   id: number
   number: string

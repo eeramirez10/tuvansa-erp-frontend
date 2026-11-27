@@ -48,7 +48,7 @@ export interface CaptureProductFamily {
   options: Array<{ code: string; description: string }>
 }
 export const captureHeaderSchema = z.object({
-  warehouse: z.string().min(1, "Selecciona un almacén"), typeCode: z.literal("P"),
+  warehouse: z.string().min(1, "Selecciona un almacén"), typeCode: z.string().regex(/^[A-Z]{1,2}$/),
   customerCode: z.string().trim().min(1, "Captura el cliente").max(6),
   customerOrderNumber: z.string().max(30), orderedAt: z.iso.date(), from: z.iso.date(), dueAt: z.iso.date(),
   department: z.string().max(20), initial: z.boolean(), agentCode: z.string().min(1, "Captura el agente").max(5),

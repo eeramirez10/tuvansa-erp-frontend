@@ -11,17 +11,19 @@ import { ErpDataDialog, ErpDataDialogBody, ErpDataTableViewport } from "@/shared
 import { Input } from "@/shared/ui/input"
 import { Table, TableBody, TableCell, TableRow } from "@/shared/ui/table"
 
-export function PurchaseOrderSupplierPicker({ description, initial, onSelect, onClose }: {
+export function PurchaseOrderSupplierPicker({ description, initial, onSelect, onClose, companyId = 1, movementType }: {
   description: string
   initial: string
   onSelect: (supplier: PurchaseOrderCreateSupplier) => void
   onClose: () => void
+  companyId?: number
+  movementType?: string
 }) {
   const [query, setQuery] = useState(initial)
   const [submitted, setSubmitted] = useState(initial)
   const suppliers = useQuery({
-    queryKey: [...purchaseOrderKeys.all, "create", "suppliers", submitted],
-    queryFn: ({ signal }) => searchPurchaseOrderCreateSuppliers(submitted, signal),
+    queryKey: [...purchaseOrderKeys.all, "create", "suppliers", companyId, movementType, submitted],
+    queryFn: ({ signal }) => searchPurchaseOrderCreateSuppliers(submitted, signal, companyId, movementType),
     enabled: submitted !== "",
   })
   return (

@@ -17,8 +17,8 @@ export async function searchCaptureCustomers(criteria: CaptureCustomerSearchCrit
   }
   return (await apiClient.get<{data: CaptureCustomerMatch[]}>("/sales/orders/capture/customers", { params, signal })).data.data
 }
-export async function getCaptureProduct(code: string, warehouse: string, typeCode: string, customerCode: string, signal?: AbortSignal) {
-  return (await apiClient.get<{data: CaptureProduct}>(`/sales/orders/capture/products/${encodeURIComponent(code)}`, { params: { warehouse, typeCode, customerCode }, signal })).data.data
+export async function getCaptureProduct(code: string, warehouse: string, typeCode: string, customerCode: string, companyId: number, signal?: AbortSignal) {
+  return (await apiClient.get<{data: CaptureProduct}>(`/sales/orders/capture/products/${encodeURIComponent(code)}`, { params: { warehouse, typeCode, customerCode, companyId }, signal })).data.data
 }
 export async function searchCaptureProducts(criteria: CaptureProductSearchCriteria, warehouse: string, signal?: AbortSignal) {
   const params = {

@@ -179,26 +179,28 @@ export async function editPurchaseOrder(id: number, edit: PurchaseOrderEdit) {
   return response.data.data
 }
 
-export async function getPurchaseOrderCreateDefaults(signal?: AbortSignal) {
-  const response = await apiClient.get<ItemResponse<PurchaseOrderCreateDefaults>>("/purchasing/purchase-orders/create", { signal })
+export async function getPurchaseOrderCreateDefaults(companyId: number, movementType?: string, signal?: AbortSignal) {
+  const response = await apiClient.get<ItemResponse<PurchaseOrderCreateDefaults>>("/purchasing/purchase-orders/create", {
+    params: { companyId, movementType }, signal,
+  })
   return response.data.data
 }
 
-export async function searchPurchaseOrderCreateSuppliers(query: string, signal?: AbortSignal) {
+export async function searchPurchaseOrderCreateSuppliers(query: string, signal?: AbortSignal, companyId = 1, movementType?: string) {
   const response = await apiClient.get<ItemResponse<PurchaseOrderCreateSupplier[]>>(
-    "/purchasing/purchase-orders/create/suppliers", { params: { q: query }, signal },
+    "/purchasing/purchase-orders/create/suppliers", { params: { q: query, companyId, movementType }, signal },
   )
   return response.data.data
 }
 
-export async function searchPurchaseOrderCreateProducts(supplierCode: string, query: string, signal?: AbortSignal) {
+export async function searchPurchaseOrderCreateProducts(supplierCode: string, query: string, signal?: AbortSignal, companyId = 1) {
   const response = await apiClient.get<ItemResponse<PurchaseOrderEditProduct[]>>(
-    "/purchasing/purchase-orders/create/products", { params: { supplierCode, q: query }, signal },
+    "/purchasing/purchase-orders/create/products", { params: { supplierCode, q: query, companyId }, signal },
   )
   return response.data.data
 }
 
-export async function createPurchaseOrder(input: PurchaseOrderCreateInput) {
-  const response = await apiClient.post<ItemResponse<PurchaseOrder>>("/purchasing/purchase-orders", input)
+export async function createPurchaseOrder(input: PurchaseOrderCreateInput, companyId = 1) {
+  const response = await apiClient.post<ItemResponse<PurchaseOrder>>("/purchasing/purchase-orders", input, { params: { companyId } })
   return response.data.data
 }
