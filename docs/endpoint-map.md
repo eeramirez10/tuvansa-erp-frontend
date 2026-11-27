@@ -14,12 +14,32 @@ contexto antes de ejecutar los loaders del ERP. Sin contexto válido redirige a
 parámetros y fragmento. Cerrar sesión borra la selección de esa pestaña y
 regresa a `/ingresar`.
 
-## Proscai · Datos Generales · Usuarios
+## Proscai · Datos Generales
 
-**F10** abre `/datos-generales` y **Ctrl+U** abre `/datos-generales/usuarios`
-cuando el navegador entrega el atajo. Las dos rutas están en los menús
-del encabezado. La sesión web de México se inicia en `/ingresar` y se usa
-en Datos Generales, Usuarios y la autorización de Pedidos.
+**Proscai → Datos Generales** y **F10** abren `/datos-generales` con la
+ficha de empresa en consulta. El menú contextual incluye **Datos de la empresa**
+y **Catálogos**. **Ctrl+U** abre Usuarios cuando el navegador entrega el atajo.
+
+| Control | Ruta o endpoint relativo a `/api` |
+| --- | --- |
+| Empresa en consulta | `GET /general-data/company` |
+| Datos de la empresa desde el menú contextual | `/datos-generales/empresa`, `GET /general-data/company?contextual=true` |
+| Catálogos → Tipos de movimiento | `/datos-generales/tipos-de-movimiento`, `GET /general-data/movement-types/first` |
+| Ficha seleccionada | `/datos-generales/tipos-de-movimiento/:id`, `GET /general-data/movement-types/:id` |
+| Encuentra | `GET /general-data/movement-types?search=&company=&module=&limit=&offset=` |
+| Anterior y Siguiente | `GET /general-data/movement-types/:id/previous`, `GET /general-data/movement-types/:id/next` |
+| Alta → OK | `POST /general-data/movement-types` |
+| Cambio → OK | `PATCH /general-data/movement-types/:id` |
+| Duplica → OK | `POST /general-data/movement-types/:id/actions/duplicate` |
+
+**Encuentra** conserva la búsqueda, compañía y módulo al recorrer las
+fichas. **Cancelar** restaura la ficha anterior. **OK** abre y vuelve a
+consultar el tipo guardado. Los tipos compartidos pueden duplicarse a México.
+
+### Usuarios
+
+**Usuarios** abre `/datos-generales/usuarios`. La sesión web de México
+se inicia en `/ingresar` y también se usa al autorizar Pedidos.
 
 | Control | Método y endpoint relativo a `/api` |
 | --- | --- |

@@ -7,7 +7,14 @@ export const identificationSchema = z.string().trim().min(1, "Ingresa una identi
 export type WebSession = {
   user: { id: string; identification: string; name: string; group: number; legacyId: number | null; administrator: boolean
     access?: Pick<UserSettings, "hideCosts" | "hideBalances" | "ownCustomersOnly"> }
-  capabilities: { generalData: boolean; users: boolean; authorizeOrders: boolean }
+  capabilities: {
+    generalData: boolean
+    companyDetails: boolean
+    movementTypes: boolean
+    movementActions: Record<"next" | "previous" | "search" | "create" | "edit", boolean>
+    users: boolean
+    authorizeOrders: boolean
+  }
 }
 
 const text = (length: number) => z.string().trim().max(length).nullable().transform(value => value || null)

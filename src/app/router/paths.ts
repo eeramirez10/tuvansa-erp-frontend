@@ -4,6 +4,8 @@ export const paths = {
   signIn: "/ingresar",
   activateAccount: "/activar-cuenta",
   generalData: "/datos-generales",
+  companyDetails: "/datos-generales/empresa",
+  movementTypes: "/datos-generales/tipos-de-movimiento",
   users: "/datos-generales/usuarios",
   inventoryProducts: "/inventarios/productos",
   inventoryProduct: (productId: number) => `/inventarios/productos/${productId}`,

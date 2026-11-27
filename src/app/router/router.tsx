@@ -35,7 +35,15 @@ export const router = createBrowserRouter([
     children: [
       {
         path: paths.generalData.slice(1),
-        lazy: () => import("@/features/general-data/users/general-data-route"),
+        lazy: () => import("@/features/general-data/movement-types/company-route"),
+      },
+      {
+        path: paths.companyDetails.slice(1),
+        lazy: () => import("@/features/general-data/movement-types/company-route"),
+      },
+      {
+        path: `${paths.movementTypes.slice(1)}/:movementId?`,
+        lazy: () => import("@/features/general-data/movement-types/movement-types-route"),
       },
       {
         path: paths.users.slice(1),

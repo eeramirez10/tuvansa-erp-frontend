@@ -15,6 +15,7 @@ export function ProscaiMenu({ globalMenus, contextualMenus }: { globalMenus: Rea
   const location = useLocation()
   const queryClient = useQueryClient()
   const session = useQuery(webSessionOptions)
+  const access = session.data?.capabilities
   const logout = useMutation({
     mutationFn: endWebSession,
     onSuccess: async () => {
@@ -28,17 +29,17 @@ export function ProscaiMenu({ globalMenus, contextualMenus }: { globalMenus: Rea
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.altKey || event.metaKey || event.shiftKey || isTypingOrInDialog(event)) return
-      if (event.key === "F10" && !event.ctrlKey) {
+      if (event.key === "F10" && !event.ctrlKey && access?.generalData) {
         event.preventDefault()
         void navigate(paths.generalData)
-      } else if (event.ctrlKey && event.key.toLowerCase() === "u") {
+      } else if (event.ctrlKey && event.key.toLowerCase() === "u" && access?.users) {
         event.preventDefault()
         void navigate(paths.users)
       }
     }
     window.addEventListener("keydown", shortcut)
     return () => window.removeEventListener("keydown", shortcut)
-  }, [navigate])
+  }, [access, navigate])
 
   return (
     <nav aria-label="Menús del ERP" className="flex min-h-8 flex-wrap items-center gap-1 border-b px-2">
@@ -46,21 +47,27 @@ export function ProscaiMenu({ globalMenus, contextualMenus }: { globalMenus: Rea
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>Proscai</DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuItem render={<Link to={paths.generalData} />}>Datos Generales<DropdownMenuShortcut>F10</DropdownMenuShortcut></DropdownMenuItem>
+            <DropdownMenuItem disabled={!access?.generalData} render={access?.generalData ? <Link to={paths.generalData} /> : undefined}>
+              Datos Generales<DropdownMenuShortcut>F10</DropdownMenuShortcut>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         {globalMenus}
       </div>
       {contextualMenus}
-      {location.pathname.startsWith(paths.generalData) && session.data?.capabilities.generalData && (
+      {(location.pathname === paths.generalData || location.pathname.startsWith(`${paths.generalData}/`)) && access?.generalData && (
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>Datos Generales</DropdownMenuTrigger>
           <DropdownMenuContent align="start">
+            <DropdownMenuItem disabled={!access.companyDetails}
+              render={access.companyDetails ? <Link to={paths.companyDetails} /> : undefined}>Datos de la empresa</DropdownMenuItem>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>Catálogos</DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                <DropdownMenuItem disabled={!session.data.capabilities.users}
-                  render={session.data.capabilities.users ? <Link to={paths.users} /> : undefined}>
+                <DropdownMenuItem disabled={!access.movementTypes}
+                  render={access.movementTypes ? <Link to={paths.movementTypes} /> : undefined}>Tipos de movimiento</DropdownMenuItem>
+                <DropdownMenuItem disabled={!access.users}
+                  render={access.users ? <Link to={paths.users} /> : undefined}>
                   Usuarios<DropdownMenuShortcut>Ctrl+U</DropdownMenuShortcut>
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
