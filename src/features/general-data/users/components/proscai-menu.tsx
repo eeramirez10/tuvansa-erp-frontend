@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router"
 import { paths } from "@/app/router/paths"
+import { behaviorModules, behaviorPath, behaviorWindowId } from "@/features/general-data/behaviors/model"
 import { selectInterfaceSize, selectToggleInterfaceSize, useAppStore } from "@/app/store"
 import { catalogKinds, catalogLinks } from "@/features/general-data/catalogs/model"
 import { companySessionKey } from "@/features/startup/multicia/logic"
@@ -112,6 +113,16 @@ export function ProscaiMenu({ compact, globalMenus, contextualMenus }: {
                   render={access.users ? <Link to={paths.users} onClick={() => restoreWindow("general-data-users")} /> : undefined}>
                   Usuarios<DropdownMenuShortcut>Ctrl+U</DropdownMenuShortcut>
                 </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger disabled={!access.behaviors}>Comportamientos</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {[{ value: undefined, label: "Todos" }, ...behaviorModules].map(({ value, label }) => (
+                  <DropdownMenuItem key={label} render={<Link to={behaviorPath(value)} onClick={() => restoreWindow(behaviorWindowId)} />}>
+                    {label}
+                  </DropdownMenuItem>
+                ))}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           </DropdownMenuContent>

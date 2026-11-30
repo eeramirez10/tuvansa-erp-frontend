@@ -42,6 +42,10 @@ export const router = createBrowserRouter([
         lazy: () => import("@/features/general-data/company/company-route"),
       },
       {
+        path: paths.behaviors.slice(1),
+        lazy: () => import("@/features/general-data/behaviors/behaviors-route"),
+      },
+      {
         path: `${paths.movementTypes.slice(1)}/:movementId?`,
         lazy: () => import("@/features/general-data/movement-types/movement-types-route"),
       },

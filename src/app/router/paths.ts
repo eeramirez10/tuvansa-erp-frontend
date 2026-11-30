@@ -5,6 +5,7 @@ export const paths = {
   activateAccount: "/activar-cuenta",
   generalData: "/datos-generales",
   companyDetails: "/datos-generales/empresa",
+  behaviors: "/datos-generales/comportamientos",
   movementTypes: "/datos-generales/tipos-de-movimiento",
   measurementUnits: "/datos-generales/unidades-de-medida",
   parameters: "/datos-generales/parametros",
