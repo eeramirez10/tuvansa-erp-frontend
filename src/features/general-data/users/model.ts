@@ -18,6 +18,8 @@ export type WebSession = {
     users: boolean
     userActions: Record<"create" | "edit" | "remove" | "activation" | "fingerprints", boolean>
     captureMexicoSales?: boolean
+    captureMexicoPurchaseOrders: boolean
+    captureMexicoPurchaseReceptions: boolean
     authorizeOrders: boolean
   }
 }

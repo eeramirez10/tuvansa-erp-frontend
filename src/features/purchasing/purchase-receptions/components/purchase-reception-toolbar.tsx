@@ -18,9 +18,10 @@ function Tool({ label, icon, onClick, disabled }: { label: string; icon: typeof 
   )
 }
 
-export function PurchaseReceptionToolbar({ disabled, hasReception, onCreate, onGeneralExpenses, onPrevious, onSearch, onNext, onCancel }: {
+export function PurchaseReceptionToolbar({ disabled, hasReception, canCreate, onCreate, onGeneralExpenses, onPrevious, onSearch, onNext, onCancel }: {
   disabled?: boolean
   hasReception: boolean
+  canCreate: boolean
   onCreate: () => void
   onGeneralExpenses: () => void
   onPrevious: () => void
@@ -34,7 +35,7 @@ export function PurchaseReceptionToolbar({ disabled, hasReception, onCreate, onG
       <Tool disabled={disabled} icon={Search01Icon} label="Buscar recepción" onClick={onSearch} />
       <Tool disabled={disabled || !hasReception} icon={ArrowRight01Icon} label="Recepción siguiente" onClick={onNext} />
       <Separator className="mx-0.5 h-5" orientation="vertical" />
-      <Tool icon={FileAddIcon} label="Nueva recepción" onClick={onCreate} />
+      <Tool disabled={!canCreate} icon={FileAddIcon} label="Nueva recepción" onClick={onCreate} />
       <Button onClick={onGeneralExpenses} size="sm" type="button" variant="outline">Gastos múltiples</Button>
       <Tool disabled={disabled || !onCancel} icon={Delete01Icon} label="Eliminar recepción" onClick={onCancel} />
       <Tool disabled icon={Edit02Icon} label="Editar recepción (sin edición general en German)" />

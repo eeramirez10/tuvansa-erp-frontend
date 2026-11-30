@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useNavigate, useParams } from "react-router"
 import { paths } from "@/app/router/paths"
+import { webSessionOptions } from "@/features/general-data/users/logic"
 import { PurchaseOrderActionButtons } from "@/features/purchasing/purchase-orders/components/purchase-order-action-buttons"
 import { PurchaseOrderActionDialog } from "@/features/purchasing/purchase-orders/components/purchase-order-action-dialog"
 import { PurchaseOrderCreateDialog } from "@/features/purchasing/purchase-orders/components/purchase-order-create-dialog"
@@ -15,6 +16,7 @@ import { purchaseOrderKeys, purchaseOrderQueryOptions } from "@/features/purchas
 import type { PurchaseOrder, PurchaseOrderAction, PurchaseOrderConfirmationMode, PurchaseOrderRemovalResult } from "@/features/purchasing/purchase-orders/model"
 import { getAdjacentPurchaseOrder } from "@/features/purchasing/purchase-orders/services/purchase-order-service"
 import { PurchaseReceptionCreateDialog } from "@/features/purchasing/purchase-receptions/components/purchase-reception-create-dialog"
+import { companySessionKey } from "@/features/startup/multicia/logic"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import { DesktopWindowIdentity, useDesktopWindowCollection } from "@/shared/ui/desktop-window-context"
@@ -33,6 +35,10 @@ export function PurchaseOrderCatalogPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: purchaseOrder } = useQuery({ ...purchaseOrderQueryOptions(id), enabled: id > 0 })
+  const { data: session } = useQuery(webSessionOptions)
+  const companyId = Number(sessionStorage.getItem(companySessionKey) ?? "1")
+  const canCreate = companyId !== 1 || session?.capabilities.captureMexicoPurchaseOrders === true
+  const canReceive = (purchaseOrder?.companyId ?? 1) !== 1 || session?.capabilities.captureMexicoPurchaseReceptions === true
   const [searchOpen, setSearchOpen] = useState(false)
   const [receiptOrderNumber, setReceiptOrderNumber] = useState<string | null>(null)
   const { windows: createWindows, openWindow: openCreateWindow, closeWindow: closeCreateWindow } = useDesktopWindowCollection<null>()
@@ -79,6 +85,8 @@ export function PurchaseOrderCatalogPage() {
   return (
     <section className="grid w-full min-w-0 items-start gap-2 p-2 @min-[44rem]/erp:grid-cols-[9rem_minmax(0,1fr)]">
       <PurchaseOrderToolbar
+        canCreate={canCreate}
+        canReceive={canReceive}
         disabled={navigation.isPending}
         hasOrder={!!purchaseOrder}
         onCreate={() => openCreateWindow("purchase-orders:create", null)}
@@ -89,7 +97,9 @@ export function PurchaseOrderCatalogPage() {
         onPrevious={() => navigation.mutate("previous")}
         onSearch={() => setSearchOpen(true)}
       />
-      <aside>{purchaseOrder && <PurchaseOrderActionButtons actions={purchaseOrderActions} onSelect={(action, shift) => {
+      <aside>{purchaseOrder && <PurchaseOrderActionButtons actions={purchaseOrderActions}
+        canCreate={(purchaseOrder.companyId ?? 1) !== 1 || session?.capabilities.captureMexicoPurchaseOrders === true}
+        onSelect={(action, shift) => {
         const confirmation = action.key === "confirm-all" && shift ? "unconfirm" : undefined
         const markedOnly = action.key === "duplicate" && shift
         const selectedLabels = action.key === "labels" && shift

@@ -22,6 +22,8 @@ regresa a `/ingresar`.
 | Órdenes de compra → Alta → Tipo de movimiento | `GET /purchasing/purchase-orders/create?companyId=:id&movementType=:clave` devuelve los tipos elegibles y sus valores de captura. Proveedores y `POST /purchasing/purchase-orders` reciben la misma selección. |
 | Órdenes de compra o Recepciones → Nueva recepción | `GET /purchasing/purchase-receptions/create?orderNumber=:folio` muestra multicía, tipo, almacén y partidas pendientes de la orden. Desde la ficha de la orden se carga su folio al abrir. El `POST /purchasing/purchase-receptions` revalida el vínculo y guarda la recepción. |
 
+Para México, `GET /session` devuelve `captureMexicoPurchaseOrders` y `captureMexicoPurchaseReceptions`. Habilitan los controles de alta según los permisos efectivos del grupo. Los endpoints de preparación y guardado vuelven a comprobar el acceso en cada llamada.
+
 ## Proscai · Datos Generales
 
 **Proscai → Datos Generales** y **F10** abren `/datos-generales` con la

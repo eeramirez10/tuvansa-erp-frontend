@@ -19,9 +19,11 @@ function Tool({ label, icon, onClick, disabled }: { label: string; icon: typeof 
   )
 }
 
-export function PurchaseOrderToolbar({ disabled, hasOrder, onPrevious, onSearch, onNext, onCreate, onEdit, onRemove, onReceive }: {
+export function PurchaseOrderToolbar({ disabled, hasOrder, canCreate, canReceive, onPrevious, onSearch, onNext, onCreate, onEdit, onRemove, onReceive }: {
   disabled?: boolean
   hasOrder: boolean
+  canCreate: boolean
+  canReceive: boolean
   onPrevious: () => void
   onSearch: () => void
   onNext: () => void
@@ -36,10 +38,10 @@ export function PurchaseOrderToolbar({ disabled, hasOrder, onPrevious, onSearch,
       <Tool disabled={disabled} icon={Search01Icon} label="Buscar orden" onClick={onSearch} />
       <Tool disabled={disabled || !hasOrder} icon={ArrowRight01Icon} label="Orden siguiente" onClick={onNext} />
       <Separator className="mx-0.5 h-5" orientation="vertical" />
-      <Tool disabled={disabled} icon={FileAddIcon} label="Nueva orden" onClick={onCreate} />
+      <Tool disabled={disabled || !canCreate} icon={FileAddIcon} label="Nueva orden" onClick={onCreate} />
       <Tool disabled={disabled || !hasOrder} icon={Delete01Icon} label="Baja de orden de compra" onClick={onRemove} />
       <Tool disabled={disabled || !hasOrder} icon={Edit02Icon} label="Editar orden" onClick={onEdit} />
-      {onReceive && <Tool disabled={disabled} icon={PackageIcon} label="Nueva recepción" onClick={onReceive} />}
+      {onReceive && <Tool disabled={disabled || !canReceive} icon={PackageIcon} label="Nueva recepción" onClick={onReceive} />}
     </div></ErpModuleToolbarPortal>
   )
 }

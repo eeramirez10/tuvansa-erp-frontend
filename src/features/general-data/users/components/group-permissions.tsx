@@ -57,7 +57,7 @@ export function GroupPermissions({ initialGroup }: { initialGroup: number }) {
     [item.key, item.label, item.module].some(value => value.toLocaleLowerCase("es-MX").includes(term))) ?? []
   return (
     <div className="grid gap-3">
-      <p className="text-xs text-muted-foreground">La web aplica estos permisos en Datos Generales, Usuarios y la captura y autorización de Pedidos.</p>
+      <p className="text-xs text-muted-foreground">Estos permisos controlan el acceso a Datos Generales, Usuarios, las altas de Compras y la captura y autorización de Pedidos.</p>
       <div className="flex flex-wrap items-end gap-2">
         <div className="grid gap-1">
           <Label htmlFor="permission-group">Grupo</Label>

@@ -3,6 +3,7 @@ import { useState } from "react"
 import { useNavigate, useParams } from "react-router"
 import { paths } from "@/app/router/paths"
 import { PostingReversalDialog } from "@/features/accounts-payable/components/posting-reversal-dialog"
+import { webSessionOptions } from "@/features/general-data/users/logic"
 import { GeneralExpensesDialog } from "@/features/purchasing/purchase-receptions/components/general-expenses-dialog"
 import { PurchaseReceptionActionButtons } from "@/features/purchasing/purchase-receptions/components/purchase-reception-action-buttons"
 import { PurchaseReceptionActionDialog } from "@/features/purchasing/purchase-receptions/components/purchase-reception-action-dialog"
@@ -19,6 +20,7 @@ import {
   getAdjacentPurchaseReception,
   getPurchaseReceptionCancellationPreview,
 } from "@/features/purchasing/purchase-receptions/services/purchase-reception-service"
+import { companySessionKey } from "@/features/startup/multicia/logic"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import { DesktopWindowIdentity, useDesktopWindowCollection } from "@/shared/ui/desktop-window-context"
@@ -46,6 +48,9 @@ export function PurchaseReceptionCatalogPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: reception } = useQuery({ ...purchaseReceptionQueryOptions(id), enabled: id > 0 })
+  const { data: session } = useQuery(webSessionOptions)
+  const companyId = Number(sessionStorage.getItem(companySessionKey) ?? "1")
+  const canCreate = companyId !== 1 || session?.capabilities.captureMexicoPurchaseReceptions === true
   const [searchOpen, setSearchOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [generalExpensesOpen, setGeneralExpensesOpen] = useState(false)
@@ -88,6 +93,7 @@ export function PurchaseReceptionCatalogPage() {
   return (
     <section className="grid w-full min-w-0 items-start gap-2 p-2 @min-[44rem]/erp:grid-cols-[9rem_minmax(0,1fr)]">
       <PurchaseReceptionToolbar
+        canCreate={canCreate}
         disabled={navigation.isPending}
         hasReception={Boolean(reception)}
         onCancel={kind === "reception" && !reception?.cancelled ? showCancellation : undefined}
