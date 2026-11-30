@@ -1,14 +1,10 @@
 import { queryOptions } from "@tanstack/react-query"
 import { paths } from "@/app/router/paths"
 import type { MovementFilters, MovementPaging } from "./model"
-import { getCompanyDetails, getMovementType, listMovementTypes } from "./services/movement-types-service"
+import { getMovementType, listMovementTypes } from "./services/movement-types-service"
 
 export const movementKey = ["general-data", "movement-types"] as const
 export const initialFilters: MovementFilters = { search: "" }
-export const companyOptions = (contextual: boolean) => queryOptions({
-  queryKey: ["general-data", "company", contextual],
-  queryFn: ({ signal }) => getCompanyDetails(contextual, signal),
-})
 export const movementSearchOptions = (filters: MovementPaging) => queryOptions({
   queryKey: [...movementKey, "search", filters],
   queryFn: ({ signal }) => listMovementTypes(filters, signal),

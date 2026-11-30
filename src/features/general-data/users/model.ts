@@ -1,4 +1,5 @@
 import { z } from "zod"
+import type { CatalogKind, CatalogPermissions } from "../catalogs/model"
 
 export const groupIds = Array.from({ length: 42 }, (_, group) => group)
 export const identificationSchema = z.string().trim().min(1, "Ingresa una identificación").max(32)
@@ -11,8 +12,10 @@ export type WebSession = {
     generalData: boolean
     companyDetails: boolean
     movementTypes: boolean
+    catalogs: Record<CatalogKind, CatalogPermissions>
     movementActions: Record<"next" | "previous" | "search" | "create" | "edit", boolean>
     users: boolean
+    userActions: Record<"create" | "edit" | "remove" | "activation" | "fingerprints", boolean>
     authorizeOrders: boolean
   }
 }
@@ -62,6 +65,7 @@ export type DirectoryUser = Omit<UserProfile, "settings"> & {
 }
 
 export type GermanUserDetails = {
+  mailPending?: boolean | null
   company: number | null; department: number | null; multiCompany: number | null; notes: string | null
   hideCosts: boolean | null; hideBalances: boolean | null; ownCustomersOnly: boolean | null
   parameter: string | null; printer: string | null; labelPrinter: number | null; supplierClassifiers: string | null
@@ -73,6 +77,7 @@ export type DirectoryUserDetail = DirectoryUser & {
   legacyDetails: GermanUserDetails | null
   settings: UserSettings
   activationExpiresAt: string | null
+  position?: { index: number | null; total: number }
 }
 export type SavedDirectoryUser = DirectoryUser & { settings: UserSettings }
 

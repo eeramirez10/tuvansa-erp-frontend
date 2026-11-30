@@ -32,7 +32,12 @@ export function MovementSearch({ initialFilters, close, select }: {
   return <ErpDataDialog title="Encuentra tipo de movimiento" description="Tipos de movimiento"
     defaultWidth={740} defaultHeight={510} fillHeight onOpenChange={open => { if (!open) close() }}>
     <ErpDataDialogBody className="flex min-h-0 flex-1 flex-col gap-3 p-3"
-      onKeyDown={event => { if (event.key === "Escape" && !event.defaultPrevented) close() }}>
+      onKeyDown={event => {
+        if (event.key !== "Escape" || event.defaultPrevented || (event.target instanceof Element && event.target.closest("[role=listbox]"))) return
+        event.preventDefault()
+        event.stopPropagation()
+        close()
+      }}>
       <div className="flex flex-wrap items-end gap-2">
         <div className="grid min-w-44 flex-1 gap-1">
           <Label htmlFor="movement-search">Clave o descripción</Label>

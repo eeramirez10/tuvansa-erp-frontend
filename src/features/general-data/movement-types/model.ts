@@ -1,21 +1,5 @@
 import { z } from "zod"
 
-export type CompanyDetails = {
-  name: string
-  alias: string
-  warehouse: string
-  currency: string
-  vatRate: number
-  createdAt: string | null
-  lastClosedAt: string | null
-  captureFrom: string | null
-  captureUntil: string | null
-  fiscalFrom: string | null
-  fiscalUntil: string | null
-  invoiceType: string
-  creditNoteType: string
-}
-
 export type MovementDirection = "previous" | "next"
 export type MovementFilters = { search: string; module?: number; company?: number }
 export type MovementPaging = MovementFilters & { limit: number; offset: number }

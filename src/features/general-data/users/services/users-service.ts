@@ -28,14 +28,21 @@ export async function listUsers(filters: DirectoryFilters, signal?: AbortSignal)
   return (await sessionApiClient.get<Response<DirectoryResult>>(users, { params: filters, signal })).data.data
 }
 
-export async function readUser(userId: string, signal?: AbortSignal) {
-  return (await sessionApiClient.get<Response<DirectoryUserDetail>>(`${users}/${userId}`, { signal })).data.data
+export async function readUser(userId: string, filters: DirectoryFilters, signal?: AbortSignal) {
+  const { search, group, state } = filters
+  const params = { search, group, state, position: true }
+  return (await sessionApiClient.get<Response<DirectoryUserDetail>>(`${users}/${userId}`, { params, signal })).data.data
 }
 
 export async function adjacentUser(filters: DirectoryFilters, userId: string, direction: DirectoryDirection) {
   const params = { ...filters, anchor: userId, direction }
   const response = await sessionApiClient.get<Response<DirectoryResult & { position: number | null }>>(users, { params })
   return response.data.data
+}
+
+export async function edgeUser(direction: DirectoryDirection) {
+  const params = { edge: direction === "previous" ? "last" : "first" }
+  return (await sessionApiClient.get<Response<DirectoryResult & { position: number | null }>>(users, { params })).data.data
 }
 
 export async function saveUser(profile: UserProfileUpdate, user?: DirectoryUser) {
@@ -48,6 +55,13 @@ export async function saveUser(profile: UserProfileUpdate, user?: DirectoryUser)
 export async function issueActivation(user: DirectoryUser) {
   return (await sessionApiClient.post<Response<{ token: string; revision: number }>>(
     `${users}/${user.id}/activation`, { revision: user.revision })).data.data
+}
+
+export async function removeUser(user: DirectoryUser) {
+  const response = await sessionApiClient.patch<Response<SavedDirectoryUser>>(`${users}/${user.id}`, {
+    active: false, revision: user.revision,
+  })
+  return response.data.data
 }
 
 export async function readPermissionGroup(group: number) {

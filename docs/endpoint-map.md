@@ -27,11 +27,20 @@ regresa a `/ingresar`.
 **Proscai → Datos Generales** y **F10** abren `/datos-generales` con la
 ficha de empresa en consulta. El menú contextual incluye **Datos de la empresa**
 y **Catálogos**. **Ctrl+U** abre Usuarios cuando el navegador entrega el atajo.
+En Datos Generales, la barra superior permanece visible y la cabecera de
+módulos se oculta. **Proscai** ofrece las rutas existentes de Pedidos,
+Facturación, Órdenes de compra, Recepciones, Inventarios, Cuentas por cobrar,
+Cuentas por pagar, Contabilidad y Bancos en todo el ERP. En Datos Generales
+también ofrece **Ampliar interfaz** o **Tamaño original**. Estos controles
+usan la navegación y preferencias del frontend.
 
 | Control | Ruta o endpoint relativo a `/api` |
 | --- | --- |
 | Empresa en consulta | `GET /general-data/company` |
 | Datos de la empresa desde el menú contextual | `/datos-generales/empresa`, `GET /general-data/company?contextual=true` |
+| Editar empresa | `PATCH /general-data/company/general` |
+| Monedas, Cuentas y Dirección | `GET/PATCH /general-data/company/:section` con `currencies`, `accounts` o `address` |
+| Parámetros Esp., Vol. Comisiones y Especific Inv. | Las mismas operaciones con `special-parameters`, `commission-volume` o `inventory-specifications` |
 | Catálogos → Tipos de movimiento | `/datos-generales/tipos-de-movimiento`, `GET /general-data/movement-types/first` |
 | Ficha seleccionada | `/datos-generales/tipos-de-movimiento/:id`, `GET /general-data/movement-types/:id` |
 | Encuentra | `GET /general-data/movement-types?search=&company=&module=&limit=&offset=` |
@@ -44,9 +53,25 @@ y **Catálogos**. **Ctrl+U** abre Usuarios cuando el navegador entrega el atajo.
 fichas. **Cancelar** restaura la ficha anterior. **OK** abre y vuelve a
 consultar el tipo guardado. Los tipos compartidos pueden duplicarse a México.
 
+### Unidades de medida, Parámetros, Familias y Almacenes
+
+| Opción | Acceso directo | Catálogo |
+| --- | --- | --- |
+| Unidades de medida | `/datos-generales/unidades-de-medida/:id?` | `units` |
+| Parámetros | `/datos-generales/parametros/:id?` | `parameters` |
+| Familias | `/datos-generales/familias/:id?` | `families` |
+| Almacenes | `/datos-generales/almacenes/:id?` | `warehouses` |
+
+La base de la API es `/general-data/catalogs/:kind`. La entrada usa `GET /schema`
+y `GET /first`. Encuentra usa `GET /` con búsqueda y paginación. La ficha y sus
+vecinos usan `GET /:id`, `GET /:id/previous` y `GET /:id/next`. La URL retiene
+grupo, módulo y búsqueda. Alta usa `POST /`, Cambio `PATCH /:id` y las demás
+acciones disponibles usan `POST /:id/actions/remove` y `POST /:id/actions/duplicate`.
+Los guardados incluyen UUID de solicitud y, al modificar una ficha, su revisión.
+
 ### Usuarios
 
-**Usuarios** abre `/datos-generales/usuarios`. La sesión web de México
+**Usuarios** abre `/datos-generales/usuarios/:userId?`. La sesión web de México
 se inicia en `/ingresar` y también se usa al autorizar Pedidos.
 
 | Control | Método y endpoint relativo a `/api` |

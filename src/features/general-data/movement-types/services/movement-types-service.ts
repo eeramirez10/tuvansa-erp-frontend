@@ -1,14 +1,8 @@
 import { apiClient } from "@/shared/api/api-client"
-import type { CompanyDetails, MovementDetail, MovementDirection, MovementFilters, MovementPaging, MovementRecord, MovementResult, MovementSave } from "../model"
+import type { MovementDetail, MovementDirection, MovementFilters, MovementPaging, MovementRecord, MovementResult, MovementSave } from "../model"
 
 const base = "/general-data/movement-types"
 type Response<T> = { data: T }
-
-export async function getCompanyDetails(contextual: boolean, signal?: AbortSignal) {
-  return (await apiClient.get<Response<CompanyDetails>>("/general-data/company", {
-    params: contextual ? { contextual: true } : undefined, signal,
-  })).data.data
-}
 
 export async function listMovementTypes(params: MovementPaging, signal?: AbortSignal) {
   return (await apiClient.get<Response<MovementResult>>(base, { params, signal })).data.data

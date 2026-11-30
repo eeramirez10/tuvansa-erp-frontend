@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router"
+import { paths } from "@/app/router/paths"
 import { WebAccessGate } from "@/features/general-data/users/components/web-access-gate"
 import { AccessError } from "@/features/general-data/users/components/directory-controls"
 import type { WebSession } from "@/features/general-data/users/model"
 import { Button } from "@/shared/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card"
+import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
 import { Spinner } from "@/shared/ui/spinner"
 import { MovementTypeForm } from "./components/movement-form"
 import { MovementSearch } from "./components/movement-search"
@@ -56,12 +57,13 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
     step.mutate({ id: record.id, direction })
   }
 
-  return <Card className="mx-auto w-full max-w-6xl">
-    <CardHeader className="border-b bg-muted/35"><CardTitle>Tipos de movimiento</CardTitle></CardHeader>
-    <CardContent className="grid items-start gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-      <aside aria-label="Acciones de tipos de movimiento" className="rounded-md border bg-muted/25">
+  return <ErpDataDialog title="Tipos de movimiento" description="Ficha del catálogo de tipos de movimiento"
+    windowId="general-data-movement-types" defaultWidth={940} defaultHeight={690} fillHeight keepMounted primary
+    onOpenChange={open => { if (!open) void navigate(paths.generalData) }}>
+    <ErpDataDialogBody className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto bg-card p-3 text-xs @md/dialog:grid-cols-[minmax(0,1fr)_9rem] @md/dialog:content-stretch @md/dialog:overflow-hidden">
+      <aside aria-label="Acciones de tipos de movimiento" className="self-start rounded-md border bg-muted/25 @md/dialog:col-start-2 @md/dialog:row-start-1 @md/dialog:max-h-full @md/dialog:overflow-y-auto">
         <h2 className="rounded-t-md border-b bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">Acciones</h2>
-        <div className="grid grid-cols-2 gap-1.5 p-2 sm:grid-cols-1">
+        <div className="grid grid-cols-2 gap-1.5 p-2 @md/dialog:grid-cols-1">
           <Button variant="outline" disabled={busy || !actions.next || !record?.hasNext} onClick={() => move("next")}>Siguiente</Button>
           <Button variant="outline" disabled={busy || !actions.previous || !record?.hasPrevious} onClick={() => move("previous")}>Anterior</Button>
           <Button ref={searchButton} variant="outline" disabled={busy || !actions.search} onClick={() => setSearching(true)}>Encuentra</Button>
@@ -72,7 +74,7 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
             onClick={() => { if (record) start({ mode: "duplicate", source: record }) }}>Duplica</Button>
         </div>
       </aside>
-      <div className="grid min-w-0 gap-3">
+      <div className="grid min-h-0 min-w-0 content-start gap-3 @md/dialog:col-start-1 @md/dialog:row-start-1 @md/dialog:overflow-y-auto @md/dialog:pr-2">
         {(!valid) && <p role="alert">El identificador del tipo de movimiento es inválido.</p>}
         {(valid && detail.isPending || step.isPending) && <p role="status" className="flex items-center gap-2"><Spinner />Consultando ficha</p>}
         {detail.isError && <AccessError error={detail.error} retry={() => void detail.refetch()} />}
@@ -91,14 +93,14 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
           }}
         />}
       </div>
-    </CardContent>
+    </ErpDataDialogBody>
     {searching && <MovementSearch initialFilters={filters} close={closeSearch} select={(id, selection) => {
       setNotice("")
       step.reset()
       closeSearch()
       select(id, selection)
     }} />}
-  </Card>
+  </ErpDataDialog>
 }
 
 export function Component() {
