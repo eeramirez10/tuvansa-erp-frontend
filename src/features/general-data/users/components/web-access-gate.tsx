@@ -9,7 +9,7 @@ import { signInPath, webSessionOptions } from "../logic"
 import type { WebSession } from "../model"
 
 export function WebAccessGate({ capability, children }: {
-  capability: "generalData" | "users"; children: (session: WebSession) => ReactNode
+  capability: "generalData" | "companyDetails" | "movementTypes" | "users" | "behaviors"; children: (session: WebSession) => ReactNode
 }) {
   const session = useQuery(webSessionOptions)
   const location = useLocation()

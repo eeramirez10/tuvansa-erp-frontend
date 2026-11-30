@@ -393,6 +393,7 @@ export function PurchaseReceptionCreateDialog({ initialOrderNumber = "", onClose
         </form>
         {matchesLookup && lookup.isError && <p className="text-destructive" role="alert">{getApiErrorMessage(lookup.error)}</p>}
         {preview && <p>Proveedor: {preview.supplier.code} · {preview.supplier.name}</p>}
+        {preview?.movementType && <p>Tipo de movimiento {preview.movementType} · Multicía {preview.companyId}</p>}
         {preview && !preview.canWrite && <p className="text-destructive" role="status">{preview.reason ?? "La orden no está disponible para recibir."}</p>}
         {save.isError && <p className="text-destructive" role="alert">{getApiErrorMessage(save.error)}</p>}
         {preview?.canWrite ? (

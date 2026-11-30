@@ -16,7 +16,7 @@ type Props = { order: Order; onOpenChange: (open: boolean) => void; onSaved: (or
 
 export function OrderDuplicateDialog({ order, onOpenChange, onSaved }: Props) {
   const client = useQueryClient()
-  const companyId = Number(sessionStorage.getItem(companySessionKey) ?? "1")
+  const companyId = order.companyId || Number(sessionStorage.getItem(companySessionKey) ?? "1")
   const requestKeys = useRef(new Map<string, string>())
   const preview = useQuery({
     queryKey: [...orderKeys.detail(order.id), "duplicate-preview", companyId],

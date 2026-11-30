@@ -1,31 +1,64 @@
-import { Outlet, useLocation } from "react-router"
+import { useLayoutEffect, useRef, useState } from "react"
+import { Outlet, useLocation, useMatch } from "react-router"
+import { paths } from "@/app/router/paths"
 import { ProscaiMenu } from "@/features/general-data/users/components/proscai-menu"
 
 import { ErpModuleNavigation } from "@/features/workspace/components/erp-module-navigation"
 import { ReportsMenu } from "@/features/reports/components/reports-menu"
 import { globalReportModules } from "@/features/reports/model"
 import { getErpModuleForPath } from "@/features/workspace/module-routes"
+import { DesktopWindowArea } from "@/shared/ui/desktop-window-context"
 import { DesktopWindowTaskbar } from "@/shared/ui/desktop-window-taskbar"
 
 export function ErpLayout() {
   const { pathname } = useLocation()
   const activeModule = getErpModuleForPath(pathname)
+  const compact = Boolean(useMatch(`${paths.generalData}/*`))
+  const headerRef = useRef<HTMLElement>(null)
+  const taskbarRef = useRef<HTMLDivElement>(null)
+  const [windowInsets, setWindowInsets] = useState({ top: 0, bottom: 0 })
+
+  useLayoutEffect(() => {
+    const header = headerRef.current
+    const taskbar = taskbarRef.current
+    if (!compact || !header || !taskbar) return
+
+    // offsetHeight uses the same unscaled units as the desktop window positions.
+    const measure = () => {
+      const top = header.offsetHeight
+      const bottom = taskbar.offsetHeight
+      setWindowInsets(previous =>
+        previous.top === top && previous.bottom === bottom ? previous : { top, bottom },
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(header, { box: "border-box" })
+    observer.observe(taskbar, { box: "border-box" })
+    return () => observer.disconnect()
+  }, [compact])
 
   return (
     <div className="flex min-h-svh w-full min-w-0 flex-col bg-muted/30">
-      <header className="top-0 z-10 min-w-0 border-b bg-background/95 backdrop-blur lg:sticky">
+      <header
+        ref={headerRef}
+        className={`top-0 z-10 min-w-0 border-b bg-background/95 backdrop-blur ${compact ? "sticky" : "lg:sticky"}`}
+      >
         <ProscaiMenu
-          globalMenus={globalReportModules.map(moduleId => <ReportsMenu key={moduleId} moduleId={moduleId} />)}
+          compact={compact}
+          globalMenus={!compact && globalReportModules.map(moduleId => <ReportsMenu key={moduleId} moduleId={moduleId} />)}
           contextualMenus={activeModule && !globalReportModules.includes(activeModule)
             ? <ReportsMenu key={activeModule} moduleId={activeModule} />
             : null}
         />
-        <ErpModuleNavigation />
+        {!compact && <ErpModuleNavigation />}
       </header>
       <main className="@container/erp flex w-full min-w-0 flex-1 flex-col p-2">
-        <Outlet />
+        <DesktopWindowArea insets={compact ? windowInsets : null}>
+          <Outlet />
+        </DesktopWindowArea>
       </main>
-      <DesktopWindowTaskbar />
+      <DesktopWindowTaskbar ref={taskbarRef} />
     </div>
   )
 }

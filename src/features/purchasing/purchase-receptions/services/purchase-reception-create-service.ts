@@ -15,6 +15,8 @@ export type PurchaseReceptionCreateLine = {
 }
 
 export type PurchaseReceptionCreatePreview = {
+  companyId: number
+  movementType: string | null
   id: number
   number: string
   supplier: PurchaseReception["supplier"]

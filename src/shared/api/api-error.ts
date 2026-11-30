@@ -3,6 +3,7 @@ import axios from "axios"
 type ErrorPayload = {
   error?: {
     message?: string
+    code?: string
   }
   message?: string
 }
@@ -23,5 +24,7 @@ export const isApiNotFound = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 404
 
 export const isApiSessionRequired = (error: unknown) =>
-  axios.isAxiosError<ErrorPayload & { error?: { code?: string } }>(error) &&
-  error.response?.data.error?.code === "WEB_SESSION_REQUIRED"
+  apiErrorCode(error) === "WEB_SESSION_REQUIRED"
+
+export const apiErrorCode = (error: unknown) =>
+  axios.isAxiosError<ErrorPayload>(error) ? error.response?.data.error?.code : undefined

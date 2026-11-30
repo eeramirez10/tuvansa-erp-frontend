@@ -32,7 +32,13 @@ export function UserSearchDialog({ initialFilters, close, select }: {
   return (
     <ErpDataDialog title="Encuentra usuario" description="Usuarios" defaultWidth={745} defaultHeight={510} fillHeight
       onOpenChange={open => { if (!open) close() }}>
-      <ErpDataDialogBody className="flex min-h-0 flex-1 flex-col gap-3">
+      <ErpDataDialogBody className="flex min-h-0 flex-1 flex-col gap-3"
+        onKeyDown={event => {
+          if (event.key !== "Escape" || event.defaultPrevented || (event.target instanceof Element && event.target.closest("[role=listbox]"))) return
+          event.preventDefault()
+          event.stopPropagation()
+          close()
+        }}>
         <div className="flex flex-wrap items-end gap-2">
           <div className="grid min-w-40 flex-1 gap-1">
             <Label htmlFor="directory-search">Código o nombre</Label>

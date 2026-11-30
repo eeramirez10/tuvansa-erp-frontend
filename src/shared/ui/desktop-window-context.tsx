@@ -13,6 +13,20 @@ import {
 } from "@/shared/ui/desktop-window-store"
 
 const DesktopWindowIdContext = createContext<string | null>(null)
+type DesktopWindowInsets = { top: number; bottom: number }
+const DesktopWindowInsetsContext = createContext<DesktopWindowInsets | null>(null)
+
+export function DesktopWindowArea({ insets, children }: PropsWithChildren<{ insets: DesktopWindowInsets | null }>) {
+  return (
+    <DesktopWindowInsetsContext.Provider value={insets}>
+      {children}
+    </DesktopWindowInsetsContext.Provider>
+  )
+}
+
+export function useDesktopWindowInsets() {
+  return useContext(DesktopWindowInsetsContext)
+}
 
 export function DesktopWindowIdentity({
   id,

@@ -1,8 +1,14 @@
 import { useDesktopWindowStore } from "./desktop-window-store"
 
-export function isTypingOrInDialog(event: KeyboardEvent) {
+const generalDataWindow = (id: string) => id.startsWith("general-data-") && !id.includes(":")
+
+export function isTypingOrInDialog(event: KeyboardEvent, allowGeneralDataWindow = false) {
   const target = event.target
-  return (target instanceof Element && Boolean(target.closest(
-    "input, textarea, select, [contenteditable], [role=dialog], [role=alertdialog], [role=menu], [role=listbox]",
-  ))) || useDesktopWindowStore.getState().windows.some(window => !window.minimized)
+  if (target instanceof Element) {
+    if (target.closest("input, textarea, select, [contenteditable], [role=alertdialog], [role=menu], [role=listbox]")) return true
+    const dialog = target.closest("[role=dialog]")
+    if (dialog && !(allowGeneralDataWindow && generalDataWindow(dialog.getAttribute("data-erp-window-id") ?? ""))) return true
+  }
+  return useDesktopWindowStore.getState().windows.some(window =>
+    !window.minimized && !(allowGeneralDataWindow && generalDataWindow(window.id)))
 }

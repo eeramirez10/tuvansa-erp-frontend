@@ -13,7 +13,7 @@ import { Rnd } from "react-rnd"
 
 import { selectInterfaceSize, useAppStore } from "@/app/store"
 import { Button } from "@/shared/ui/button"
-import { useDesktopWindowId } from "@/shared/ui/desktop-window-context"
+import { useDesktopWindowId, useDesktopWindowInsets } from "@/shared/ui/desktop-window-context"
 import {
   selectFocusDesktopWindow,
   selectMinimizeDesktopWindow,
@@ -42,6 +42,8 @@ type ErpDataDialogProps = {
   defaultHeight?: number | "auto"
   defaultWidth?: number
   fillHeight?: boolean
+  keepMounted?: boolean
+  primary?: boolean
   tone?: "inventory" | "receivable" | "payable" | "sales" | "banking"
   windowId?: string
 }
@@ -55,15 +57,22 @@ export function ErpDataDialog({
   defaultHeight = "auto",
   defaultWidth = 736,
   fillHeight = false,
+  keepMounted = false,
+  primary = false,
   tone = "inventory",
   windowId: providedWindowId,
 }: ErpDataDialogProps) {
   const generatedWindowId = useId()
   const interfaceSize = useAppStore(selectInterfaceSize)
   const interfaceScale = interfaceSize === "large" ? 1.2 : 1
+  const insets = useDesktopWindowInsets()
+  const compact = insets !== null
+  const minY = compact ? 0 : viewportMargin
+  const areaTop = insets ? insets.top + viewportMargin : 0
+  const areaBottom = insets ? Math.max(taskbarClearance, insets.bottom + 1) : taskbarClearance
   const [viewport, setViewport] = useState(readViewport)
   const availableWidth = viewport.width / interfaceScale - viewportMargin * 2
-  const availableHeight = viewport.height / interfaceScale - viewportMargin - taskbarClearance
+  const availableHeight = Math.max(0, viewport.height / interfaceScale - areaTop - minY - areaBottom)
   const defaultWindowWidth = Math.min(defaultWidth, availableWidth)
   const windowId = useDesktopWindowId(
     providedWindowId ?? `erp-window-${generatedWindowId}`,
@@ -81,10 +90,13 @@ export function ErpDataDialog({
     state.windows.find((window) => window.id === windowId),
   )
   const [position, setPosition] = useState(() => {
+    if (compact && primary) {
+      return { x: viewportMargin + (availableWidth - defaultWindowWidth) / 2, y: minY }
+    }
     const offset = (nextWindowOffset++ % 7) * 24
     return {
       x: viewportMargin + (availableWidth - defaultWindowWidth) / 2 + offset,
-      y: 80 + offset,
+      y: 80 + offset - (compact ? viewportMargin : 0),
     }
   })
   const [size, setSize] = useState<{
@@ -127,7 +139,7 @@ export function ErpDataDialog({
     return () => unregisterWindow(windowId)
   }, [focusWindow, registerWindow, title, unregisterWindow, windowId])
 
-  if (minimized) return null
+  if (minimized && !keepMounted) return null
 
   const width = Math.min(size?.width ?? defaultWidth, availableWidth)
   const preferredHeight = size?.height ?? defaultHeight
@@ -137,9 +149,16 @@ export function ErpDataDialog({
   const fittedHeight = height === "auto" ? Math.min(measuredHeight, availableHeight) : height
   const fittedPosition = {
     x: Math.max(viewportMargin, Math.min(position.x, viewportMargin + availableWidth - width)),
-    y: Math.max(viewportMargin, Math.min(position.y, viewportMargin + availableHeight - fittedHeight)),
+    y: Math.max(minY, Math.min(position.y, minY + availableHeight - fittedHeight)),
   }
   const toggleMaximized = () => toggleMaximizeWindow(windowId)
+  const focusFromWindowEvent = (event: { target: EventTarget | null }) => {
+    // A subdialog's portal also bubbles events through the parent dialog's React tree.
+    if (!(event.target instanceof Node) || !rndRef.current?.getSelfElement()?.contains(event.target)) {
+      return false
+    }
+    focusWindow(windowId)
+  }
   const toneClasses =
     tone === "banking"
       ? "border-module-banking/70"
@@ -168,7 +187,15 @@ export function ErpDataDialog({
   }
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-0" style={{ zIndex: windowState?.zIndex ?? 100 }}>
+    <div
+      hidden={minimized}
+      className="pointer-events-none fixed inset-0"
+      style={{
+        zIndex: windowState?.zIndex ?? 100,
+        top: compact ? areaTop : undefined,
+        bottom: compact ? areaBottom : undefined,
+      }}
+    >
       <Rnd
         ref={rndRef}
         bounds="parent"
@@ -186,18 +213,15 @@ export function ErpDataDialog({
         maxWidth={availableWidth}
         minHeight={Math.min(120, availableHeight)}
         minWidth={Math.min(320, availableWidth)}
-        onDragStart={() => focusWindow(windowId)}
+        onDragStart={focusFromWindowEvent}
         onDragStop={(_, data) => setPosition({ x: data.x, y: data.y })}
-        onMouseDown={(event) => {
-          // Portal events also bubble through the parent dialog's React tree.
-          if (rndRef.current?.getSelfElement()?.contains(event.target as Node)) focusWindow(windowId)
-        }}
+        onMouseDown={focusFromWindowEvent}
         onResizeStart={() => focusWindow(windowId)}
         onResizeStop={(_, __, element, ___, nextPosition) => {
           setPosition(nextPosition)
           setSize({ width: element.offsetWidth, height: element.offsetHeight })
         }}
-        position={maximized ? { x: viewportMargin, y: viewportMargin } : fittedPosition}
+        position={maximized ? { x: viewportMargin, y: minY } : fittedPosition}
         scale={interfaceScale}
         size={
           maximized
@@ -212,6 +236,7 @@ export function ErpDataDialog({
         <section
           aria-describedby={descriptionId}
           aria-labelledby={titleId}
+          data-erp-window-id={windowId}
           className="flex min-h-0 flex-1 flex-col"
           onKeyDown={keyboardAction}
           role="dialog"

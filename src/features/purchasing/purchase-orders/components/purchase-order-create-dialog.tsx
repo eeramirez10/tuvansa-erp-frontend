@@ -14,7 +14,11 @@ import { Button } from "@/shared/ui/button"
 import { DesktopWindowIdentity, useDesktopWindowCollection } from "@/shared/ui/desktop-window-context"
 import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
 import { Input } from "@/shared/ui/input"
+import { Label } from "@/shared/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
 import { Spinner } from "@/shared/ui/spinner"
+import { companySessionKey } from "@/features/startup/multicia/logic"
+import { DocumentBranchSelect } from "@/features/startup/multicia/components/document-branch-select"
 
 type Header = Omit<PurchaseOrderCreateInput, "requestKey" | "supplierCode" | "lines">
 
@@ -22,7 +26,6 @@ const title = "Nueva orden de compra"
 const fieldClass = "h-5 min-w-0 rounded-sm px-1 text-[9px]"
 const money = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const pieces = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 })
-const supplierKey = (query: string) => [...purchaseOrderKeys.all, "create", "suppliers", query]
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="grid min-w-0 gap-0.5"><span className="truncate">{label}</span>{children}</label>
@@ -53,8 +56,9 @@ function Totals({ header, lines, supplier }: {
   </dl>
 }
 
-function CreateDraft({ defaults, warehouse, usedDefaultWarehouse, onClose, onCreated }: {
+function CreateDraft({ defaults, companyId, warehouse, usedDefaultWarehouse, onClose, onCreated }: {
   defaults: PurchaseOrderCreateDefaults
+  companyId: number
   warehouse: string
   usedDefaultWarehouse: boolean
   onClose: () => void
@@ -74,7 +78,8 @@ function CreateDraft({ defaults, warehouse, usedDefaultWarehouse, onClose, onCre
   })
   const set = <K extends keyof Header>(key: K, value: Header[K]) => setHeader((previous) => ({ ...previous, [key]: value }))
   const save = useMutation({
-    mutationFn: (lines: PurchaseOrderEditLine[]) => createPurchaseOrder({ ...header, requestKey, supplierCode, lines }),
+    mutationFn: (lines: PurchaseOrderEditLine[]) =>
+      createPurchaseOrder({ ...header, movementType: defaults.movementType, requestKey, supplierCode, lines }, companyId),
     onSuccess: (order) => {
       void queryClient.invalidateQueries({ queryKey: purchaseOrderKeys.searches() })
       void queryClient.invalidateQueries({ queryKey: ["inventories", "products"] })
@@ -98,7 +103,8 @@ function CreateDraft({ defaults, warehouse, usedDefaultWarehouse, onClose, onCre
     const lookup = ++supplierLookup.current
     try {
       const matches = await queryClient.fetchQuery({
-        queryKey: supplierKey(code), queryFn: ({ signal }) => searchPurchaseOrderCreateSuppliers(code, signal),
+        queryKey: [...purchaseOrderKeys.all, "create", "suppliers", companyId, defaults.movementType, code],
+        queryFn: ({ signal }) => searchPurchaseOrderCreateSuppliers(code, signal, companyId, defaults.movementType),
       })
       if (lookup !== supplierLookup.current) return
       const match = matches.find((result) => result.code === code)
@@ -119,15 +125,15 @@ function CreateDraft({ defaults, warehouse, usedDefaultWarehouse, onClose, onCre
     <PurchaseOrderLineEditor key={supplier?.code ?? "empty"} windowId="purchase-orders:create" title={title}
       description={defaults.movement} initialLines={[]} priceLocked={supplier?.priceLocked ?? false} supplierUnits={supplier?.supplierUnits ?? false}
       lookup={{
-        key: [...purchaseOrderKeys.all, "create", "products", supplier?.code],
-        search: (query, signal) => searchPurchaseOrderCreateProducts(supplier?.code ?? "", query, signal),
+        key: [...purchaseOrderKeys.all, "create", "products", companyId, supplier?.code],
+        search: (query, signal) => searchPurchaseOrderCreateProducts(supplier?.code ?? "", query, signal, companyId),
       }}
       onClose={onClose} onSubmit={(lines) => save.mutate(lines)} saving={save.isPending}
       error={save.isError ? getApiErrorMessage(save.error) : supplierError}
       creation={{
         canCapture, maxLines: defaults.maxLines,
         header: (hasLines) => <fieldset className="grid min-w-0 grid-cols-2 gap-1.5 rounded-sm border p-1.5 @min-[28rem]/dialog:grid-cols-4 @min-[44rem]/dialog:grid-cols-7" disabled={save.isPending}>
-          <Field label="Tipo"><Input className={`${fieldClass} bg-muted`} readOnly value="O" /></Field>
+          <Field label="Tipo"><Input className={`${fieldClass} bg-muted`} readOnly value={defaults.movementType} /></Field>
           <Field label="Número"><Input className={`${fieldClass} bg-muted`} readOnly value="Al guardar" /></Field>
           {dateField("Fecha", "orderedAt")}{dateField("Desde", "from", header.orderedAt)}{dateField("Vence", "dueAt", header.from)}
           <Field label="Pedido del proveedor"><Input className={`${fieldClass} uppercase`} maxLength={30} value={header.supplierOrderNumber} onChange={(event) => set("supplierOrderNumber", event.target.value)} /></Field>
@@ -169,15 +175,17 @@ function CreateDraft({ defaults, warehouse, usedDefaultWarehouse, onClose, onCre
       }}
     />
     {windows.map((window) => <DesktopWindowIdentity id={window.id} key={window.id}>
-      <PurchaseOrderSupplierPicker description={title} initial={window.payload} onClose={() => closeWindow(window.id)} onSelect={(selected) => {
+      <PurchaseOrderSupplierPicker description={title} initial={window.payload} companyId={companyId}
+        movementType={defaults.movementType} onClose={() => closeWindow(window.id)} onSelect={(selected) => {
         selectSupplier(selected); closeWindow(window.id)
       }} />
     </DesktopWindowIdentity>)}
   </>
 }
 
-function CreateWithWarehouse({ defaults, onClose, onCreated }: {
+function CreateWithWarehouse({ defaults, companyId, onClose, onCreated }: {
   defaults: PurchaseOrderCreateDefaults
+  companyId: number
   onClose: () => void
   onCreated: (order: PurchaseOrder) => void
 }) {
@@ -189,7 +197,7 @@ function CreateWithWarehouse({ defaults, onClose, onCreated }: {
       onCancel={() => setSelection({ code: defaults.warehouse, usedDefault: true })}
     />
   }
-  return <CreateDraft defaults={defaults} warehouse={selection?.code ?? defaults.warehouse}
+  return <CreateDraft defaults={defaults} companyId={companyId} warehouse={selection?.code ?? defaults.warehouse}
     usedDefaultWarehouse={selection?.usedDefault ?? false} onClose={onClose} onCreated={onCreated} />
 }
 
@@ -197,23 +205,39 @@ export function PurchaseOrderCreateDialog({ onClose, onCreated }: {
   onClose: () => void
   onCreated: (order: PurchaseOrder) => void
 }) {
+  const [companyId, setCompanyId] = useState(() => Number(sessionStorage.getItem(companySessionKey) ?? "1"))
+  const [movementType, setMovementType] = useState<string>()
+  const [started, setStarted] = useState(false)
   const defaults = useQuery({
-    queryKey: [...purchaseOrderKeys.all, "create", "defaults"],
-    queryFn: ({ signal }) => getPurchaseOrderCreateDefaults(signal),
+    queryKey: [...purchaseOrderKeys.all, "create", "defaults", companyId, movementType],
+    queryFn: ({ signal }) => getPurchaseOrderCreateDefaults(companyId, movementType, signal),
     refetchOnMount: "always",
   })
-  if (defaults.data?.canWrite && defaults.data.warehouse && (defaults.isFetchedAfterMount || !defaults.isFetching)) {
-    return <CreateWithWarehouse defaults={defaults.data} onClose={onClose} onCreated={onCreated} />
+  const ready = !defaults.isError && !defaults.isFetching && defaults.data?.canWrite && Boolean(defaults.data.warehouse)
+  const movements = defaults.data?.movements.map(item => ({ value: item.code, label: `${item.code} · ${item.description}` })) ?? []
+  if (started && defaults.data) {
+    return <CreateWithWarehouse defaults={defaults.data} companyId={companyId} onClose={onClose} onCreated={onCreated} />
   }
   return (
     <ErpDataDialog defaultWidth={550} description="Orden de compra" title={title} onOpenChange={(open) => !open && onClose()}>
       <ErpDataDialogBody className="grid gap-1">
-        {defaults.isFetching ? <div className="grid min-h-32 place-items-center"><Spinner /></div>
-          : <Alert variant={defaults.isError ? "destructive" : "default"}>
+        <DocumentBranchSelect value={companyId} onChange={id => { setCompanyId(id); setMovementType(undefined) }} />
+        {defaults.isFetching ? <div className="grid min-h-16 place-items-center"><Spinner /></div>
+          : !ready ? <Alert variant={defaults.isError ? "destructive" : "default"}>
             <AlertDescription>{defaults.isError ? getApiErrorMessage(defaults.error)
               : defaults.data?.canWrite ? "No hay almacenes habilitados para el alta." : "El alta de órdenes requiere PostgreSQL."}</AlertDescription>
-          </Alert>}
-        <div className="flex justify-end"><Button onClick={onClose} size="sm" variant="outline">Cerrar</Button></div>
+          </Alert> : <div className="grid gap-1">
+            <Label htmlFor="purchase-create-movement">Tipo de movimiento</Label>
+            <Select<string> items={movements} value={defaults.data?.movementType ?? null}
+              onValueChange={code => { if (code) setMovementType(code) }}>
+              <SelectTrigger id="purchase-create-movement" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{movements.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>}
+        <div className="flex justify-end gap-2">
+          <Button onClick={onClose} size="sm" variant="outline">Cerrar</Button>
+          <Button disabled={!ready} onClick={() => setStarted(true)} size="sm">Continuar</Button>
+        </div>
       </ErpDataDialogBody>
     </ErpDataDialog>
   )

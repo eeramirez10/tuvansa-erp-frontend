@@ -102,7 +102,8 @@ export function OrderFormDialog({ order, onProductSearch, onOpenChange, onSaved 
         if (version !== lookupVersion.current) return
         if (matches.length > 1) { openProductSearch(code); return }
       }
-      const product = await queryClient.fetchQuery(captureProductQuery(code, normalizeOrderWarehouse(order.warehouse), "P", order.customer.code))
+      const product = await queryClient.fetchQuery(captureProductQuery(code, normalizeOrderWarehouse(order.warehouse),
+        order.movementType ?? "P", order.customer.code, order.companyId ?? 1))
       if (version !== lookupVersion.current) return
       if (addToOrder) {
         commitDraft({...draft, productId:product.id, productCode:product.code, description:product.description, unit:product.unit,

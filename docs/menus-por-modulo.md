@@ -1,8 +1,10 @@
 # Menús de reportes por módulo
 
-**Proscai** y **Reportes de Contabilidad** comparten una fila del encabezado en
-todas las pantallas del ERP. Los demás menús de reportes se muestran según el
-módulo activo. El encabezado usa Dropdown Menu y Submenu de shadcn/Base UI.
+Fuera de Datos Generales, **Proscai** y **Reportes de Contabilidad** comparten
+una fila del encabezado. Los demás menús de reportes se muestran según el
+módulo activo. En Datos Generales, la barra superior muestra **Proscai**,
+**Datos generales** y los controles de sesión. El encabezado usa Dropdown Menu
+y Submenu de shadcn/Base UI.
 
 Los reportes financieros actuales pertenecen a **Contabilidad**:
 
