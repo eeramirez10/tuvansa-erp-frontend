@@ -2,11 +2,17 @@ import { normalizeOrderWarehouse } from "@/features/sales/orders/order-warehouse
 import { queryOptions } from "@tanstack/react-query"
 import type { CaptureCustomerSearchCriteria, CaptureFamilyCalculation, CaptureProductSearchCriteria } from "@/features/sales/orders/capture-model"
 import { orderKeys } from "@/features/sales/orders/logic"
-import { getCaptureCustomer, getCaptureOptions, getCaptureProduct, getCaptureProductFamilies, searchCaptureCustomers, searchCaptureProducts } from "@/features/sales/orders/services/order-capture-service"
+import { getCaptureCustomer, getCaptureOptions, getOrderCaptureRules, getCaptureProduct, getCaptureProductFamilies, searchCaptureCustomers, searchCaptureProducts } from "@/features/sales/orders/services/order-capture-service"
 
 export const captureOptionsQuery = (companyId: number) => queryOptions({ queryKey: [...orderKeys.all, "capture", "options", companyId], queryFn: ({signal}) => getCaptureOptions(companyId, signal), staleTime: 0 })
 export const captureCustomerQuery = (code: string) => queryOptions({ queryKey: [...orderKeys.all, "capture", "customer", code], queryFn: ({signal}) => getCaptureCustomer(code, signal), staleTime: 0 })
 export const captureCustomerMatchesQuery = (criteria: CaptureCustomerSearchCriteria) => queryOptions({ queryKey: [...orderKeys.all, "capture", "customer-matches", criteria.code ?? "", criteria.name ?? "", criteria.taxId ?? ""], queryFn: ({signal}) => searchCaptureCustomers(criteria, signal), staleTime: 0 })
+export const orderCaptureRulesQuery = (orderId: number) => queryOptions({
+  queryKey: [...orderKeys.all, "capture", "rules", orderId],
+  queryFn: ({ signal }) => getOrderCaptureRules(orderId, signal),
+  staleTime: 0,
+  retry: false,
+})
 export const captureProductQuery = (code: string, warehouse: string, typeCode: string, customerCode: string, companyId = 1) => {
   const warehouseCode = normalizeOrderWarehouse(warehouse)
   return queryOptions({ queryKey: [...orderKeys.all, "capture", "product", code, warehouseCode, typeCode, customerCode, companyId], queryFn: ({signal}) => getCaptureProduct(code, warehouseCode, typeCode, customerCode, companyId, signal), staleTime: 0 })

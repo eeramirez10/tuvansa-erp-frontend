@@ -1,6 +1,8 @@
 import { z } from "zod"
 
 export interface CaptureOptions {
+  webSalesPilot?: boolean
+  blockLineDiscount?: boolean
   defaultDate?: string
   defaultWarehouse?: string
   capturePeriod?: { start: string | null; end: string | null }
@@ -74,7 +76,7 @@ export const captureLineSchema = z.object({
 })
 export type CaptureHeader = z.infer<typeof captureHeaderSchema>
 export type CaptureLine = z.infer<typeof captureLineSchema>
-export type CaptureInput = CaptureHeader & { documentKind: "quote" | "order"; lines: CaptureLine[] }
+export type CaptureInput = CaptureHeader & { requestKey?: string; documentKind: "quote" | "order"; lines: CaptureLine[] }
 export type CaptureDraftLine = CaptureLine & { product: CaptureProduct }
 export type CaptureCurrencyId = 1 | 2
 export type CaptureCurrencyName = "DOLARES" | "PESOS"

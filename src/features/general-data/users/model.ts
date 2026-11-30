@@ -17,6 +17,7 @@ export type WebSession = {
     movementActions: Record<"next" | "previous" | "search" | "create" | "edit", boolean>
     users: boolean
     userActions: Record<"create" | "edit" | "remove" | "activation" | "fingerprints", boolean>
+    captureMexicoSales?: boolean
     authorizeOrders: boolean
   }
 }

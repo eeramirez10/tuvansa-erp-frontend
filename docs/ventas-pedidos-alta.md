@@ -64,6 +64,12 @@ El campo está en components/order-product-code-input.tsx y las sugerencias usan
 
 Verificación local en Chromium con datos y respuestas HTTP simuladas: sugerencias, teclado, desconocido que abre buscador, búsqueda por descripción/IEAN, doble clic que agrega, Tab y regreso a Código, bloqueo de precio bajo costo, almacén 01 y ausencia de solicitudes de escritura. No se generó un pedido real. Evidencia excluida de Git en el backend: captures/ui/new-version/order-product-suggestions/.
 
+## Piloto de Ventas web de México
+
+**Nuevo pedido** abre el almacén y el periodo efectivos de **Datos Generales**. Selecciona el almacén y elige **Cotización** o **Pedido** en **Documento**. El número que aparece durante la captura es orientativo. El OK de **Comentarios del pedido** muestra el folio reservado y permite abrir la ficha. **Cotiz** puede convertir la cotización y conserva el folio.
+
+Cuando el comportamiento 5 está activo, **Dto** se bloquea al capturar o editar partidas. En el detalle de un documento guardado se siguen viendo los descuentos y los importes registrados. El administrador puede cambiar el comportamiento en **Datos Generales → Comportamientos**.
+
 ## Imprimir pedido
 
 En **Acciones → Imprimir**, **De la** y **A la** se inicializan con el folio abierto. Cambia los extremos para incluir un rango de folios existentes. El primer grupo elige **Pedido**, **Lista de empaque** o **Resumen**. El segundo elige la cantidad pedida, **Pedido-surtido** (restante) o **Asignado**. El resumen agrupa las cantidades por unidad para evitar sumar unidades distintas. La lista de empaque muestra los datos de entrega disponibles y las cantidades.

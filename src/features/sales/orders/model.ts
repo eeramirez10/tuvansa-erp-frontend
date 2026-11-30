@@ -132,7 +132,7 @@ export type OrderMutationInput = {
   observations?: string
   status?: string
   classifications?: string[]
-  lines?: Array<{ productId: number; quantity: number; price: number; discount?: number }>
+  lines?: Array<{ lineId?: number; productId: number; quantity: number; price: number; discount?: number }>
 }
 
 export type OrderCommentsUpdateInput = {

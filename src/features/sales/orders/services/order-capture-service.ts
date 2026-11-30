@@ -5,6 +5,9 @@ import type { CaptureCustomer, CaptureCustomerMatch, CaptureCustomerSearchCriter
 export async function getCaptureOptions(companyId: number, signal?: AbortSignal) {
   return (await apiClient.get<{data: CaptureOptions}>("/sales/orders/capture/options", { params: { companyId }, signal })).data.data
 }
+export async function getOrderCaptureRules(orderId: number, signal?: AbortSignal) {
+  return (await apiClient.get<{data: { blockLineDiscount: boolean }}>(`/sales/orders/${orderId}/capture-rules`, { signal })).data.data
+}
 export async function getCaptureCustomer(code: string, signal?: AbortSignal) {
   return (await apiClient.get<{data: CaptureCustomer}>(`/sales/orders/capture/customers/${encodeURIComponent(code)}`, { signal })).data.data
 }

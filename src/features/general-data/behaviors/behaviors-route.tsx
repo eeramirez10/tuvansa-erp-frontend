@@ -1,4 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
+import { orderKeys } from "@/features/sales/orders/logic"
+import { Button } from "@/shared/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
 import { useNavigate, useSearchParams } from "react-router"
 import { paths } from "@/app/router/paths"
 import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
@@ -7,7 +11,51 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { AccessError } from "../users/components/directory-controls"
 import { WebAccessGate } from "../users/components/web-access-gate"
 import { behaviorOptions } from "./logic"
-import { behaviorModuleLabel, behaviorModules, behaviorWindowId } from "./model"
+import { behaviorModuleLabel, behaviorModules, behaviorWindowId, type BehaviorPilot } from "./model"
+import { saveSalesDiscountBehavior } from "./services/behaviors-service"
+
+const pilotChoices = [
+  { value: "native", label: "Usar valor de OMNIS" },
+  { value: "on", label: "Activar en la web" },
+  { value: "off", label: "Desactivar en la web" },
+] as const
+
+const behaviorStatus = (enabled: boolean | null) => enabled === null ? "Sin dato" : enabled ? "Activo" : "Inactivo"
+type PilotChoice = typeof pilotChoices[number]["value"]
+
+function PilotDiscountSetting({ pilot }: { pilot: BehaviorPilot }) {
+  const queryClient = useQueryClient()
+  const current = pilot.override === null ? "native" : pilot.override ? "on" : "off"
+  const [draft, setDraft] = useState<{ revision: number; value: PilotChoice }>()
+  const value = draft?.revision === pilot.revision ? draft.value : current
+  const save = useMutation({
+    mutationFn: saveSalesDiscountBehavior,
+    onSuccess: async () => {
+      setDraft(undefined)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["general-data", "behaviors"] }),
+        queryClient.invalidateQueries({ queryKey: [...orderKeys.all, "capture"] }),
+      ])
+    },
+  })
+
+  return <div className="grid gap-1 py-1">
+    <span>Piloto web · {behaviorStatus(pilot.override ?? pilot.nativeEnabled)}</span>
+    <span className="text-muted-foreground">OMNIS · {behaviorStatus(pilot.nativeEnabled)}</span>
+    {pilot.canEdit && <div className="flex flex-wrap items-center gap-1">
+      <Select items={pilotChoices} value={value} disabled={save.isPending}
+        onValueChange={next => { if (next !== null) { setDraft({ revision: pilot.revision, value: next }); save.reset() } }}>
+        <SelectTrigger aria-label="Comportamiento 5 para Ventas web" size="sm"><SelectValue /></SelectTrigger>
+        <SelectContent>{pilotChoices.map(choice => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}</SelectContent>
+      </Select>
+      <Button size="sm" disabled={value === current || save.isPending}
+        onClick={() => save.mutate({ revision: pilot.revision, override: value === "native" ? null : value === "on" })}>
+        {save.isPending && <Spinner />}Guardar
+      </Button>
+    </div>}
+    {save.error && <AccessError error={save.error} retry={() => void queryClient.invalidateQueries({ queryKey: ["general-data", "behaviors"] })} />}
+  </div>
+}
 
 function BehaviorsWindow() {
   const navigate = useNavigate()
@@ -51,7 +99,7 @@ function BehaviorsWindow() {
                     <TableCell className="whitespace-normal">
                       {modules.length ? modules.map(behaviorModuleLabel).join(", ") : "Solo en Todos"}
                     </TableCell>
-                    <TableCell>{enabled === null ? "Sin dato" : enabled ? "Activo" : "Inactivo"}</TableCell>
+                    <TableCell>{position === 5 && query.data.pilot ? <PilotDiscountSetting pilot={query.data.pilot} /> : behaviorStatus(enabled)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

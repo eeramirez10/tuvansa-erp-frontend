@@ -1,10 +1,10 @@
 import { OrderProductCodeInput } from "@/features/sales/orders/components/order-product-code-input"
 import { normalizeOrderWarehouse } from "@/features/sales/orders/order-warehouse"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { z } from "zod"
 
-import { captureProductMatchesQuery, captureProductQuery } from "@/features/sales/orders/capture-logic"
+import { captureProductMatchesQuery, captureProductQuery, orderCaptureRulesQuery } from "@/features/sales/orders/capture-logic"
 import { isBelowCaptureCost, convertCaptureAmount, type CaptureProduct, type CaptureProductMatch } from "@/features/sales/orders/capture-model"
 import type { Order } from "@/features/sales/orders/model"
 import { updateOrder } from "@/features/sales/orders/services/order-service"
@@ -17,6 +17,7 @@ import { Input } from "@/shared/ui/input"
 import { Spinner } from "@/shared/ui/spinner"
 
 const lineSchema = z.object({
+  lineId: z.number().int().positive().optional(),
   productId: z.number().int().positive(),
   quantity: z.number().positive("La cantidad debe ser mayor que cero"),
   price: z.number().nonnegative("El precio no puede ser negativo"),
@@ -45,10 +46,12 @@ export function OrderFormDialog({ order, onProductSearch, onOpenChange, onSaved 
   onSaved: (order: Order) => void
 }) {
   const queryClient = useQueryClient()
+  const rules = useQuery(orderCaptureRulesQuery(order.id))
+  const blockLineDiscount = rules.data?.blockLineDiscount === true
   const documentCurrencyId = order.currencyId === 1 ? 2 : 1
   const exchangeRate = order.exchangeRate > 0 ? order.exchangeRate : 1
   const [lines, setLines] = useState<EditableLine[]>(() => order.lines.map(line => ({
-    productId: line.productId, productCode: line.productCode, description: line.description,
+    lineId: line.id, productId: line.productId, productCode: line.productCode, description: line.description,
     unit: line.unit, quantity: line.ordered, fulfilled: line.fulfilled, price: line.price,
     branch: line.branch, discount: line.discount, piecesAssignment: line.piecesAssignment,
   })))
@@ -71,10 +74,11 @@ export function OrderFormDialog({ order, onProductSearch, onOpenChange, onSaved 
   const mutation = useMutation({
     mutationFn: (nextLines: EditableLine[]) => updateOrder(order.id, {
       lines: nextLines.map(line => ({
-        productId: line.productId, quantity: line.quantity, price: line.price, discount: line.discount,
+        lineId: line.lineId, productId: line.productId, quantity: line.quantity, price: line.price, discount: line.discount,
       })),
     }),
     onSuccess: onSaved,
+    onError: () => { void rules.refetch() },
   })
 
   const applyProduct = (product: CaptureProduct) => {
@@ -137,6 +141,10 @@ export function OrderFormDialog({ order, onProductSearch, onOpenChange, onSaved 
       clearDraft()
       return
     }
+    const original = order.lines.find(line => line.id === nextDraft.lineId)
+    const unchanged = original && original.productId === nextDraft.productId
+      && original.ordered === nextDraft.quantity && original.price === nextDraft.price && original.discount === nextDraft.discount
+    if (blockLineDiscount && !unchanged) nextDraft = { ...nextDraft, discount: 0 }
     const parsed = lineSchema.safeParse(nextDraft)
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Revisa la partida."); return }
     if (verifiedProduct && isBelowCaptureCost(nextDraft.price, verifiedProduct, documentCurrencyId, exchangeRate)) {
@@ -193,6 +201,8 @@ export function OrderFormDialog({ order, onProductSearch, onOpenChange, onSaved 
 
   return <ErpDataDialog defaultHeight={560} defaultWidth={1000} fillHeight title="Cambio de pedido" description={`Detalle editable del pedido ${order.number}`} tone="sales" onOpenChange={onOpenChange}>
     <ErpDataDialogBody className="flex min-h-0 flex-1 flex-col gap-2 text-[10px]">
+      {rules.isPending && <p role="status" className="flex items-center gap-1"><Spinner />Consultando reglas de captura</p>}
+      {rules.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(rules.error)}</AlertDescription><Button size="sm" onClick={() => void rules.refetch()}>Reintentar</Button></Alert>}
       {(error || mutation.isError) && <Alert variant="destructive"><AlertDescription>{error || getApiErrorMessage(mutation.error)}</AlertDescription></Alert>}
       <div className="grid grid-cols-[8rem_minmax(14rem,1fr)_6rem_4rem_7rem_5rem_5rem_6rem_4rem] border border-input bg-background">
         {["Código / IEAN","Descripción","Pedido","UM","Precio","Sucursal","Dto","Pzas.",""].map(label => <div className="border-b border-r border-input bg-muted px-1 py-1 text-center last:border-r-0" key={label}>{label}</div>)}
@@ -200,9 +210,9 @@ export function OrderFormDialog({ order, onProductSearch, onOpenChange, onSaved 
         <Input aria-label="Descripción del producto" className={inputClass} readOnly value={draft.description} />
         <Input ref={quantityRef} aria-label="Cantidad" className={`${inputClass} text-right`} disabled={mutation.isPending || loading} min="0.001" step="0.001" type="number" value={draft.quantity || ""} onChange={event => setDraft(current => ({...current,quantity:event.target.valueAsNumber}))} onKeyDown={event => moveOnEnter(event, () => priceRef.current?.focus())} />
         <Input aria-label="Unidad" className={inputClass} readOnly value={draft.unit} />
-        <Input ref={priceRef} aria-label="Precio" className={`${inputClass} text-right`} disabled={mutation.isPending || loading} min="0" step="0.00001" type="number" value={Number.isFinite(draft.price) ? draft.price : ""} onChange={event => setDraft(current => ({...current,price:event.target.valueAsNumber}))} onKeyDown={event => moveOnEnter(event, () => discountRef.current?.focus())} />
+        <Input ref={priceRef} aria-label="Precio" className={`${inputClass} text-right`} disabled={mutation.isPending || loading} min="0" step="0.00001" type="number" value={Number.isFinite(draft.price) ? draft.price : ""} onChange={event => setDraft(current => ({...current,price:event.target.valueAsNumber}))} onKeyDown={event => moveOnEnter(event, blockLineDiscount ? saveDraft : () => discountRef.current?.focus())} />
         <Input aria-label="Sucursal" className={`${inputClass} text-right`} readOnly value={draft.branch} />
-        <Input ref={discountRef} aria-label="Descuento" className={`${inputClass} text-right`} disabled={mutation.isPending || loading} min="0" max="100" step="0.01" type="number" value={Number.isFinite(draft.discount) ? draft.discount : ""} onChange={event => setDraft(current => ({...current,discount:event.target.valueAsNumber}))} onKeyDown={event => moveOnEnter(event, saveDraft)} />
+        <Input ref={discountRef} aria-label="Descuento" className={`${inputClass} text-right`} disabled={blockLineDiscount || !rules.isSuccess || mutation.isPending || loading} title={blockLineDiscount ? "Bloqueado por el comportamiento 5" : undefined} min="0" max="100" step="0.01" type="number" value={Number.isFinite(draft.discount) ? draft.discount : ""} onChange={event => setDraft(current => ({...current,discount:event.target.valueAsNumber}))} onKeyDown={event => moveOnEnter(event, saveDraft)} />
         <Input aria-label="Piezas" className={inputClass} readOnly value={draft.piecesAssignment} onKeyDown={finishOnTab} />
         <Button className="h-5 rounded-none px-1 text-[9px]" disabled={mutation.isPending || loading} onClick={saveDraft} onKeyDown={finishOnTab} size="sm" type="button">{editingIndex === null ? "Agregar" : "Actualizar"}</Button>
       </div>
@@ -212,7 +222,7 @@ export function OrderFormDialog({ order, onProductSearch, onOpenChange, onSaved 
           <td className="px-2 py-1 font-mono">{line.productCode}</td><td className="truncate px-2 py-1" title={line.description}>{line.description}</td><td className="px-2 py-1 text-right">{line.quantity.toFixed(3)}</td><td className="px-2 py-1">{line.unit}</td><td className="px-2 py-1 text-right">{line.fulfilled.toFixed(3)}</td><td className="px-2 py-1 text-right">{line.price.toFixed(5)}</td><td className="px-2 py-1 text-right">{line.branch}</td><td className="px-2 py-1 text-right">{line.discount.toFixed(2)}</td><td className="px-2 py-1">31/12/1900</td><td className="px-2 py-1">{line.piecesAssignment}</td><td className="px-1 py-0.5"><Button aria-label={`Eliminar partida ${index + 1}`} className="h-5 rounded-none px-2 text-[9px]" disabled={mutation.isPending} onClick={event => { event.stopPropagation(); removeLine(index) }} size="sm" type="button" variant="destructive">Eliminar</Button></td>
         </tr>)}</tbody></table></div>
 
-      <div className="flex items-center justify-between"><span>{lines.length} partida{lines.length === 1 ? "" : "s"}</span><footer className="flex gap-2"><Button disabled={mutation.isPending || loading} onClick={save} size="sm" type="button">{mutation.isPending && <Spinner />}OK</Button><Button disabled={mutation.isPending} onClick={() => onOpenChange(false)} size="sm" type="button" variant="outline">Cancelar</Button></footer></div>
+      <div className="flex items-center justify-between"><span>{lines.length} partida{lines.length === 1 ? "" : "s"}</span><footer className="flex gap-2"><Button disabled={!rules.isSuccess || mutation.isPending || loading} onClick={save} size="sm" type="button">{mutation.isPending && <Spinner />}OK</Button><Button disabled={mutation.isPending} onClick={() => onOpenChange(false)} size="sm" type="button" variant="outline">Cancelar</Button></footer></div>
     </ErpDataDialogBody>
   </ErpDataDialog>
 }

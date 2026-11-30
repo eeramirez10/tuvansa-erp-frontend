@@ -16,10 +16,12 @@ import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
 import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
 import { Input } from "@/shared/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
 import { Spinner } from "@/shared/ui/spinner"
 
 const inputClass = "h-5 min-w-0 rounded-none px-1 py-0 text-[10px]"
 const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}` }
+const captureKinds = [{ value: "quote", label: "Cotización" }, { value: "order", label: "Pedido" }] as const
 const money = (value: number) => value.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const lineColumns = [
   ["Código", "11%"], ["Descripción", "32%"], ["Cantidad", "8%"],
@@ -37,9 +39,15 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
   const [companyId, setCompanyId] = useState(() => Number(sessionStorage.getItem(companySessionKey) ?? "1"))
   const options = useQuery(captureOptionsQuery(companyId))
   const movement = options.data?.types[0]
-  const period = options.data?.capturePeriod
+  const pilot = options.data?.webSalesPilot === true
+  const blockLineDiscount = options.data?.blockLineDiscount === true
   const warehouses = options.data?.warehouses.toSorted((a, b) =>
     Number(b.code === options.data?.defaultWarehouse) - Number(a.code === options.data?.defaultWarehouse))
+  const period = options.data?.capturePeriod
+  const dateLimits = { min: period?.start ?? undefined, max: period?.end ?? undefined }
+  const closedPeriod = Boolean(period?.start && period.end && period.start > period.end)
+  const [documentKind, setDocumentKind] = useState<"quote" | "order">("quote")
+  const requestKey = useRef<string>(null)
   const [stage, setStage] = useState<"warehouse" | "capture" | "comments" | "continue">("warehouse")
   const [customer, setCustomer] = useState<CaptureCustomer | null>(null)
   const [product, setProduct] = useState<CaptureProduct | null>(null)
@@ -169,6 +177,7 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
     setLines(current => current.filter((_, lineIndex) => lineIndex !== index))
   }
   const commitLine = (value: CaptureLine, selectedProduct: CaptureProduct | null) => {
+    if (blockLineDiscount) value = { ...value, discount: 0 }
     if (!selectedProduct || selectedProduct.code !== value.productCode.trim()) { setError("Carga el producto antes de agregar la partida."); return }
     if (selectedProduct.currencyId === selectedProduct.costCurrencyId && isBelowCaptureCost(value.price, selectedProduct, selectedProduct.currencyId, exchangeRate)) { warnPriceBelowCost(); return }
     if (lines.length === 0 && editingLineIndex === null) form.setValue("collectionCurrency", captureCurrencyName(selectedProduct.currencyId))
@@ -208,6 +217,14 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
   }
   const save = () => form.handleSubmit(async values => {
     if (saving.current) return
+    if ((period?.start && values.orderedAt < period.start) || (period?.end && values.orderedAt > period.end)) {
+      setError("La fecha está fuera del periodo de captura.")
+      return
+    }
+    if (blockLineDiscount && lines.some(line => line.discount !== 0)) {
+      setError("El comportamiento 5 bloquea los descuentos por partida. Actualiza las partidas con descuento.")
+      return
+    }
     const invalid = lines.find(line => isBelowCaptureCost(line.price, line.product, line.currencyId ?? line.product.currencyId, values.exchangeRate))
     if (invalid) {
       notifications.warning("Precio debajo del costo", { description: `${invalid.productCode}: no se puede vender abajo del costo`, id: "order-price-below-cost" })
@@ -215,8 +232,9 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
       return
     }
     saving.current = true; setError("")
-    try { await mutation.mutateAsync({ ...values, documentKind: "quote", lines: lines.map(({productCode, quantity, price, discount, currencyId, product}) => ({productCode, quantity, price, discount, currencyId: currencyId ?? product.currencyId})) }) }
-    catch (e) { setError(getApiErrorMessage(e)) }
+    if (pilot) requestKey.current ??= crypto.randomUUID()
+    try { await mutation.mutateAsync({ ...values, documentKind: pilot ? documentKind : "quote", ...(requestKey.current && { requestKey: requestKey.current }), lines: lines.map(({productCode, quantity, price, discount, currencyId, product}) => ({productCode, quantity, price, discount, currencyId: currencyId ?? product.currencyId})) }) }
+    catch (e) { setError(getApiErrorMessage(e)); void options.refetch() }
     finally { saving.current = false }
   })()
   const errors = [...Object.values(form.formState.errors), ...Object.values(lineForm.formState.errors)].flatMap(e => e.message ? [e.message] : [])
@@ -229,32 +247,33 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
         {discard ? <div className="grid gap-2"><p>¿Descartar la captura sin guardar?</p><div className="flex gap-2"><Button size="sm" onClick={() => onOpenChange(false)}>Sí, descartar</Button><Button size="sm" variant="outline" onClick={() => setDiscard(false)}>Continuar captura</Button></div></div> : stage === "warehouse" ? <>
           <h3 className="font-semibold">Almacén</h3>
           <DocumentBranchSelect value={companyId} onChange={setCompanyId} />
-          {options.isPending ? <Spinner /> : <div className="max-h-72 overflow-auto border"><table className="w-full text-left"><thead><tr><th>Almacén</th><th>Descripción</th></tr></thead><tbody>{warehouses?.map(w => <tr key={w.code} className="border-t hover:bg-muted"><td colSpan={2}><button className="grid w-full grid-cols-[5rem_1fr] p-2 text-left" disabled={!movement} onClick={() => {
+          {closedPeriod && <p role="alert">Tu periodo de captura no coincide con el de la compañía.</p>}
+          {options.isPending ? <Spinner /> : <div className="max-h-72 overflow-auto border"><table className="w-full text-left"><thead><tr><th>Almacén</th><th>Descripción</th></tr></thead><tbody>{warehouses?.map(w => <tr key={w.code} className="border-t hover:bg-muted"><td colSpan={2}><button className="grid w-full grid-cols-[5rem_1fr] p-2 text-left" disabled={!movement || options.isFetching || options.isError || closedPeriod} onClick={() => {
             if (!movement) return
-            const defaultDate = options.data?.defaultDate
-            form.reset({
-              ...form.getValues(),
-              typeCode: movement.code,
-              warehouse: w.code,
-              ...(defaultDate && { orderedAt: defaultDate, from: defaultDate, dueAt: defaultDate }),
-            })
+            const date = options.data?.defaultDate ?? localDate()
+            form.reset({ ...form.getValues(), orderedAt: date, from: date, dueAt: date, typeCode: movement.code, warehouse: w.code })
             setStage("capture")
           }}><span>{w.code}</span><span>{w.description}</span></button></td></tr>)}</tbody></table>{options.data?.warehouses.length === 0 && <p className="p-2">No hay almacenes disponibles.</p>}</div>}
           <Button size="sm" variant="outline" onClick={close}>Cancelar</Button>
         </> : stage === "continue" ? <>
-          <p className="font-semibold">{saved?.number} guardado · Cotización · {money(saved?.totals.total ?? 0)} {saved?.currencyId === 1 ? "DOLARES" : "PESOS"}</p>
+          <p className="font-semibold">{saved?.number} guardado · {saved?.documentKind === "order" ? "Pedido" : "Cotización"} · {money(saved?.totals.total ?? 0)} {saved?.currencyId === 1 ? "DOLARES" : "PESOS"}</p>
           <p>¿Continuo?</p><div className="flex gap-2"><Button size="sm" onClick={() => {
-            setSaved(null); setCustomer(null); setProduct(null); setLines([]); setReviewingDiscounts(false); form.reset(); lineForm.reset(); setStage("warehouse"); mutation.reset()
+            requestKey.current = null; setDocumentKind("quote"); setSaved(null); setCustomer(null); setProduct(null); setLines([]); setReviewingDiscounts(false); form.reset(); lineForm.reset(); setStage("warehouse"); mutation.reset()
           }}>Sí</Button><Button size="sm" variant="outline" onClick={() => { if (saved) onSaved(saved) }}>No</Button></div>
         </> : <>
           <fieldset disabled={mutation.isPending || loading} className="flex min-h-0 min-w-0 flex-1 flex-col gap-1">
             {stage === "capture" ? <>
-              <strong className="ml-2 w-[6.5rem] bg-module-sales py-1 text-center text-[11px] text-white">Pedido</strong>
+              {pilot ? (
+                <Select items={captureKinds} value={documentKind} onValueChange={kind => { if (kind) setDocumentKind(kind) }}>
+                  <SelectTrigger aria-label="Documento" className="ml-2 h-6 w-28 text-[10px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>{captureKinds.map(kind => <SelectItem key={kind.value} value={kind.value}>{kind.label}</SelectItem>)}</SelectContent>
+                </Select>
+              ) : <strong className="ml-2 w-[6.5rem] bg-module-sales py-1 text-center text-[11px] text-white">Pedido</strong>}
               <div className="grid min-w-0 grid-cols-2 items-end gap-x-1 gap-y-1 @min-[53rem]/dialog:-mt-3 @min-[53rem]/dialog:mr-2 @min-[53rem]/dialog:ml-[7.25rem] @min-[53rem]/dialog:grid-cols-[4rem_3.5rem_minmax(0,18rem)_4.4375rem_6.5rem_4.3125rem_5.3125rem_6.625rem] @min-[53rem]/dialog:items-center @min-[53rem]/dialog:gap-y-0.5">
                 <label className={headerField}><span className={headerLabel}>Tipo</span><Input aria-label="Tipo" className={inputClass} value={movement?.code ?? ""} readOnly /></label>
                 <Input aria-label="Descripción" className={inputClass} value={movement?.description ?? ""} readOnly />
                 <label className={headerField}><span className={headerLabel}>Número</span><Input aria-label="Número" className={inputClass} value={movement?.nextNumber ?? ""} readOnly title="Folio orientativo. El número definitivo se asigna al guardar." /></label>
-                <label className={headerField}><span className={headerLabel}>Fecha</span><Input aria-label="Fecha" className={inputClass} type="date" min={period?.start ?? undefined} max={period?.end ?? undefined} {...form.register("orderedAt")} /></label>
+                <label className={headerField}><span className={headerLabel}>Fecha</span><Input aria-label="Fecha" className={inputClass} type="date" {...dateLimits} {...form.register("orderedAt")} /></label>
                 <label className="flex items-center justify-center gap-1"><input type="checkbox" {...form.register("initial")} />Inicial</label>
 
                 <label className={headerField}><span className={headerLabel}>Cliente</span><Input aria-label="Cliente" className={inputClass} maxLength={6} {...form.register("customerCode", { onChange: () => { setCustomer(null); setProduct(null) } })} onBlur={e => { void form.register("customerCode").onBlur(e); void loadCustomer() }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void loadCustomer() } }} disabled={lines.length > 0} /></label>
@@ -275,9 +294,9 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
                   <td><Input aria-label="Descripción del producto" className={inputClass} value={product?.description ?? ""} readOnly tabIndex={-1} /></td>
                   <td><Input aria-label="Cantidad" className={inputClass} type="number" step="0.001" {...lineForm.register("quantity", { valueAsNumber: true })} /></td>
                   <td><Input aria-label="UM" className={inputClass} value={product?.unit ?? ""} readOnly tabIndex={-1} /></td>
-                  <td><Input aria-label="Precio" className={inputClass} title={product ? `Precio en ${captureCurrencyName(product.currencyId)}` : ""} type="number" step="0.00001" {...lineForm.register("price", { valueAsNumber: true, onBlur: () => { if (product && product.currencyId === product.costCurrencyId && isBelowCaptureCost(lineForm.getValues("price"), product, product.currencyId, exchangeRate)) warnPriceBelowCost() } })} /></td>
-                  <td><Input aria-label="Dto" className={inputClass} type="number" step="0.01" {...lineForm.register("discount", { valueAsNumber: true })} onKeyDown={finishLineOnTab} /></td>
-                  <td><Input aria-label="Importe" className={inputClass} readOnly tabIndex={-1} value={money((draft.quantity || 0) * (draft.price || 0) * (1 - (draft.discount || 0)/100))} /></td>
+                  <td><Input aria-label="Precio" className={inputClass} title={product ? `Precio en ${captureCurrencyName(product.currencyId)}` : ""} type="number" step="0.00001" onKeyDown={blockLineDiscount ? finishLineOnTab : undefined} {...lineForm.register("price", { valueAsNumber: true, onBlur: () => { if (product && product.currencyId === product.costCurrencyId && isBelowCaptureCost(lineForm.getValues("price"), product, product.currencyId, exchangeRate)) warnPriceBelowCost() } })} /></td>
+                  <td><Input aria-label="Dto" className={inputClass} type="number" step="0.01" disabled={blockLineDiscount} title={blockLineDiscount ? "Bloqueado por el comportamiento 5" : undefined} {...lineForm.register("discount", { valueAsNumber: true })} onKeyDown={finishLineOnTab} /></td>
+                  <td><Input aria-label="Importe" className={inputClass} readOnly tabIndex={-1} value={money((draft.quantity || 0) * (draft.price || 0) * (1 - (blockLineDiscount ? 0 : draft.discount || 0)/100))} /></td>
                   <td><Input aria-label="Sucursal de la partida" className={inputClass} value="0" readOnly tabIndex={-1} title="Asignación de sucursal pendiente de captura" /></td>
                   <td><Input aria-label="Pzas." className={inputClass} value="" readOnly tabIndex={-1} onKeyDown={finishLineOnTab} /></td>
                 </tr></tbody></table></div>
@@ -297,14 +316,14 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
                   <div className="grid grid-cols-[4.5rem_1fr] items-center gap-x-1 gap-y-0.5"><span className="text-right">Tot Cant.</span><Input aria-label="Tot Cant." className={`${inputClass} text-right`} value={totals.quantity.toFixed(3)} readOnly /><span className="text-right">Volumen</span><Input aria-label="Volumen" className={`${inputClass} text-right`} value={money(totals.volume)} readOnly /><span className="text-right">Peso</span><Input aria-label="Peso" className={`${inputClass} text-right`} value={money(totals.weight)} readOnly /></div>
                   <div className="grid content-end gap-0.5">
                     <div className="grid min-w-0 items-end gap-2 @min-[37rem]/dialog:grid-cols-[12rem_4.5rem_12rem]"><label className="grid gap-0.5 text-center">Descuentos<div className="grid grid-cols-4">{([0,1,2,3] as const).map(index => <Input aria-label={`Descto ${index + 1}`} className={`${inputClass} text-right`} key={index} min="0" max="100" step="0.01" type="number" {...form.register(`orderDiscounts.${index}`, { setValueAs: value => value === "" || Number.isNaN(Number(value)) ? 0 : Number(value) })} onKeyDown={orderDiscountKeyDown(index)} />)}</div></label><label>Flete<Input aria-label="Flete" className={`${inputClass} text-right`} value="0.00" readOnly /></label><label>Seguros<div className="grid grid-cols-2 gap-1"><Input aria-label="Seguros" className={`${inputClass} text-right`} value="0.00" readOnly /><Input aria-label="Total seguros" className={`${inputClass} text-right`} value="0.00" readOnly /></div></label></div>
-                    <div className="grid grid-cols-2 gap-1 @min-[37rem]/dialog:grid-cols-7">{[["Subtotal",money(totals.subtotal)],["Descuento",money(totals.discount)],["IEPS","0.00"],["% IVA",product?.taxPercentage.toFixed(2) ?? "16.00"],["IVA",money(totals.tax)],["Gran Total",money(totals.total)],["A cuenta","0.00"]].map(([label,value]) => <label className="text-right" key={label}>{label}<Input aria-label={label} className={`${inputClass} text-right`} readOnly value={value} /></label>)}</div>
+                    <div className="grid grid-cols-2 gap-1 @min-[37rem]/dialog:grid-cols-7">{[["Subtotal",money(totals.subtotal)],["Descuento",money(totals.discount)],["IEPS","0.00"],["% IVA",(product?.taxPercentage ?? movement?.taxPercentage ?? 16).toFixed(2)],["IVA",money(totals.tax)],["Gran Total",money(totals.total)],["A cuenta","0.00"]].map(([label,value]) => <label className="text-right" key={label}>{label}<Input aria-label={label} className={`${inputClass} text-right`} readOnly value={value} /></label>)}</div>
                   </div>
                 </div>
               </div>
             </> : <>
               <div className="grid grid-cols-2 gap-1 @min-[32rem]/dialog:grid-cols-4">
                 <label className="col-span-full @min-[32rem]/dialog:col-span-3">Pedido cliente<Input className={inputClass} {...form.register("customerOrderNumber")} maxLength={30} /></label><label className="flex items-center gap-1"><input type="checkbox" {...form.register("initial")} />Inicial</label>
-                {([["orderedAt","Fecha"],["from","Desde"],["dueAt","Hasta"]] as const).map(([name,label]) => <label key={name}>{label}<Input className={inputClass} type="date" {...form.register(name)} /></label>)}<label>Importe asignado<Input className={inputClass} value="0.00" readOnly /></label>
+                {([["orderedAt","Fecha"],["from","Desde"],["dueAt","Hasta"]] as const).map(([name,label]) => <label key={name}>{label}<Input className={inputClass} type="date" {...(name === "orderedAt" && dateLimits)} {...form.register(name)} /></label>)}<label>Importe asignado<Input className={inputClass} value="0.00" readOnly /></label>
                 {([0,1,2,3] as const).map(index => <label key={index}>Descto {index + 1}<Input className={inputClass} value={orderDiscounts[index].toFixed(2)} readOnly /></label>)}
                 <label>T.C.<Input className={inputClass} type="number" step="0.0001" {...form.register("exchangeRate", { valueAsNumber: true })} /></label>
                 <label>Depto<Input className={inputClass} {...form.register("department")} /></label><label>Cajas<Input className={inputClass} type="number" {...form.register("boxes", { valueAsNumber: true })} /></label><label>Volumen<Input className={inputClass} value={money(totals.volume)} readOnly /></label><label>Peso<Input className={inputClass} value={money(totals.weight)} readOnly /></label><label>Sucursal<Input className={inputClass} type="number" {...form.register("branch", { valueAsNumber: true })} /></label><label>Moneda de cobro<select className="h-5 min-w-0 rounded-none border bg-background px-1 text-[10px]" {...form.register("collectionCurrency")}><option value="PESOS">PESOS</option><option value="DOLARES">DOLARES</option></select></label>
@@ -326,7 +345,7 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
               </fieldset>
               {belowCostLine && <Alert variant="destructive"><AlertDescription>El precio de {belowCostLine.productCode} está abajo del costo convertido con T.C. {exchangeRate}.</AlertDescription></Alert>}
               <div className="grid grid-cols-2 gap-1 @min-[32rem]/dialog:grid-cols-4 border-t pt-1"><label>Subtotal<Input className={`${inputClass} text-right`} readOnly value={money(totals.subtotal)} /></label><label>Descuento<Input className={`${inputClass} text-right`} readOnly value={money(totals.discount)} /></label><label>IVA<Input className={`${inputClass} text-right`} readOnly value={money(totals.tax)} /></label><label>Gran Total ({collectionCurrency})<Input className={`${inputClass} text-right`} readOnly value={money(totals.total)} /></label></div>
-              <div className="flex flex-wrap justify-between gap-1"><span>Total {money(totals.total)} {collectionCurrency}</span><span>Se guardará como Cotización; Cotiz la convierte en Pedido.</span></div>
+              <div className="flex flex-wrap justify-between gap-1"><span>Total {money(totals.total)} {collectionCurrency}</span><span>{pilot && documentKind === "order" ? "Se guardará como Pedido." : "Se guardará como Cotización. Cotiz la convierte en Pedido."}</span></div>
               <div className="flex gap-2"><Button size="sm" onClick={() => void save()}>{mutation.isPending && <Spinner />}OK</Button><Button size="sm" variant="outline" onClick={() => setStage("capture")}>Cancelar</Button></div>
             </>}
           </fieldset>

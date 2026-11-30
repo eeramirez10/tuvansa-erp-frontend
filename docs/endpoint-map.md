@@ -54,7 +54,7 @@ usan la navegación y preferencias del frontend.
 fichas. **Cancelar** restaura la ficha anterior. **OK** abre y vuelve a
 consultar el tipo guardado. Los tipos compartidos pueden duplicarse a México.
 
-**Comportamientos** muestra la configuración verificada de México en consulta.
+**Comportamientos** muestra la configuración verificada de México. Un administrador con acceso a la pantalla puede guardar el comportamiento 5 mediante `PATCH /general-data/behaviors/5` con `revision` y `override`. La opción **Usar valor de OMNIS** envía `null`.
 **Todos** muestra las 121 posiciones en orden. Cada módulo conserva su
 selección en la URL.
 Las opciones sin filtro de módulo acreditado muestran **Solo en Todos**.
@@ -431,6 +431,8 @@ Detalle: [flujo, alcance y validación](ventas-pedidos-alta.md). Rutas relativas
 | ¿Continuo? / Sí, No | Nueva captura o abrir resultado | Sin escritura adicional | Reiniciar borrador / detalle del registro | order-capture-dialog.tsx |
 | Pedidos / Cotiz → OK | Alternar Pedido/Cotización y actualizar el encabezado con el tipo guardado | POST `/sales/orders/:id/actions/quote-conversion` | toggleOrderQuote; actualiza la ficha e invalida pedidos/productos | order-catalog-page.tsx |
 
+Con el piloto activo en México, **Nuevo pedido** ofrece el almacén efectivo y abre la captura con la fecha dentro del periodo permitido. **Documento** elige **Cotización** o **Pedido**. El OK final envía el UUID del borrador como `requestKey` a `POST /sales/orders/capture?companyId=1`. Un reintento conserva ese UUID. El permiso `WEB_SALES_MX_CAPTURE` se asigna en **Usuarios → Permisos por grupo**. Para **Editar pedido**, `GET /sales/orders/:id/capture-rules` determina si se bloquea **Dto**.
+
 ### Pedidos: autorización, asignación y cambio de partidas
 
 Implementación 2026-09-17 basada en `ORDERS_*` del reporte `orders-behaviors-new-version.md` del backend.
@@ -450,7 +452,7 @@ Las escrituras quedan en PostgreSQL/Neon. La lectura MySQL determina autorizaci�
 
 En las ventanas ERP de Ventas, Enter ejecuta el botón habilitado cuyo texto visible es **OK** y Escape ejecuta **Cancelar**. El manejo compartido vive en `erp-data-dialog.tsx`; no intercepta Enter en textarea, select, botones ni formularios con submit propio.
 
-La UI guarda una cotización y permite convertirla con Cotiz. El primer OK difiere de OMNIS: la persistencia se aplaza al OK final para evitar altas parciales al cancelar. Los controles secundarios cuya escritura no fue validada permanecen de sólo lectura. La cuenta local actual no permite el bloqueo/escritura de FTIPMV: el guardado real devuelve 503; no se deben confundir las pruebas HTTP simuladas de éxito con una escritura real.
+Fuera del piloto, la captura guarda una cotización y permite convertirla con Cotiz. El primer OK difiere de OMNIS: la persistencia se aplaza al OK final para evitar altas parciales al cancelar. Los controles secundarios cuya escritura no fue validada permanecen de sólo lectura. La cuenta local actual no permite el bloqueo/escritura de FTIPMV: el guardado real devuelve 503; no se deben confundir las pruebas HTTP simuladas de éxito con una escritura real.
 
 ### Remisión México desde Facturación
 

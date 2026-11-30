@@ -15,9 +15,11 @@ export const behaviorModules = [
 ] as const
 
 export type BehaviorModule = typeof behaviorModules[number]["value"]
+export type BehaviorPilot = { revision: number; override: boolean | null; nativeEnabled: boolean | null; canEdit: boolean }
 export type BehaviorResult = {
   items: { position: number; label: string; modules: BehaviorModule[]; enabled: boolean | null }[]
   pendingModules: BehaviorModule[]
+  pilot?: BehaviorPilot
 }
 
 export const behaviorWindowId = "general-data-behaviors"
