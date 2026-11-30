@@ -1,6 +1,9 @@
 import { z } from "zod"
 
 export interface CaptureOptions {
+  defaultDate?: string
+  defaultWarehouse?: string
+  capturePeriod?: { start: string | null; end: string | null }
   warehouses: Array<{ code: string; description: string }>
   types: Array<{ code: string; description: string; nextNumber: string; taxPercentage: number }>
   agents: Array<{ code: string; displayCode: string; name: string }>

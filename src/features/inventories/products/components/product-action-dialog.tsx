@@ -196,21 +196,24 @@ function DiscountsView({ rows, supplier }: { rows: QueryRow[]; supplier?: boolea
   )
 }
 
-function SpecificationsView({ rows }: { rows: QueryRow[] }) {
+function SpecificationsView({ rows, titles = [] }: { rows: QueryRow[]; titles?: string[] }) {
   const descriptions = rows.flatMap((row, rowIndex) =>
     ["description1", "description2", "description3", "description4"].map((key, index) => ({
       id: `${rowIndex}-${index}`,
       description: textValue(row[key]),
     })),
   )
-  while (descriptions.length < 11) descriptions.push({ id: `blank-${descriptions.length}`, description: "" })
+  while (descriptions.length < Math.max(11, titles.length)) descriptions.push({ id: `blank-${descriptions.length}`, description: "" })
   return (
     <>
       <ProductQueryTable
         axes="y"
         className="mx-auto h-52 max-w-[23rem]"
-        columns={[{ key: "description", label: "", width: "21rem" }]}
-        rows={descriptions}
+        columns={titles.some(Boolean) ? [
+          { key: "title", label: "Especificación", width: "9rem" },
+          { key: "description", label: "Descripción", width: "12rem" },
+        ] : [{ key: "description", label: "", width: "21rem" }]}
+        rows={descriptions.map((row, index) => ({ ...row, title: titles[index] ?? "" }))}
       />
       <ActionButton className="mt-1">Cambiar</ActionButton>
     </>
@@ -399,11 +402,12 @@ function actionClassName(key: ProductPanelKey) {
   return widths[key]
 }
 
-function ActionContent({ panel, product, rows, reason, onClose }: {
+function ActionContent({ panel, product, rows, reason, specificationTitles, onClose }: {
   panel: ProductPanelDefinition
   product: Product
   rows: QueryRow[]
   reason?: string
+  specificationTitles?: string[]
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
@@ -433,7 +437,7 @@ function ActionContent({ panel, product, rows, reason, onClose }: {
     case "extended-description": return <ExtendedDescriptionView product={product} row={rows[0]} />
     case "customer-discounts": return <DiscountsView rows={rows} />
     case "supplier-discounts": return <DiscountsView rows={rows} supplier />
-    case "specifications": return <SpecificationsView rows={rows} />
+    case "specifications": return <SpecificationsView rows={rows} titles={specificationTitles} />
     case "photo": return <PhotoView reason={reason} />
     case "ct-inventory": return <CtInventoryView rows={rows} />
     case "prices": return <PricesView row={rows[0]} />
@@ -471,6 +475,7 @@ export function ProductActionDialog({ panel, product, onOpenChange }: ProductAct
             panel={panel}
             product={product}
             reason={panelQuery.data.data.reason}
+            specificationTitles={panelQuery.data.data.specificationTitles}
             rows={panelQuery.data.data.items}
           />
         )}

@@ -102,6 +102,8 @@ export type InvoiceFromOrderPreview = {
   reason: string | null
   fiscalStart: string | null
   fiscalEnd: string | null
+  invoiceType?: string | null
+  creditNoteType?: string | null
   defaults: { issuedAt: string | null }
   lines: Array<{
     orderLineId: number

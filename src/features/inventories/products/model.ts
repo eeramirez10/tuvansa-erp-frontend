@@ -141,6 +141,7 @@ export type ProductPanelKey =
   | "documents"
 
 export type ProductPanel = {
+  specificationTitles?: string[]
   product: Pick<Product, "id" | "code" | "description">
   key: ProductPanelKey
   section: ProductPanelSection
