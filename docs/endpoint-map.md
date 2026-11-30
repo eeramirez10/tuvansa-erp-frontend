@@ -41,6 +41,7 @@ usan la navegación y preferencias del frontend.
 | Editar empresa | `PATCH /general-data/company/general` |
 | Monedas, Cuentas y Dirección | `GET/PATCH /general-data/company/:section` con `currencies`, `accounts` o `address` |
 | Parámetros Esp., Vol. Comisiones y Especific Inv. | Las mismas operaciones con `special-parameters`, `commission-volume` o `inventory-specifications` |
+| Comportamientos → Todos o filtro por módulo | `/datos-generales/comportamientos?modulo=PED`, `GET /general-data/behaviors?module=PED` |
 | Catálogos → Tipos de movimiento | `/datos-generales/tipos-de-movimiento`, `GET /general-data/movement-types/first` |
 | Ficha seleccionada | `/datos-generales/tipos-de-movimiento/:id`, `GET /general-data/movement-types/:id` |
 | Encuentra | `GET /general-data/movement-types?search=&company=&module=&limit=&offset=` |
@@ -52,6 +53,15 @@ usan la navegación y preferencias del frontend.
 **Encuentra** conserva la búsqueda, compañía y módulo al recorrer las
 fichas. **Cancelar** restaura la ficha anterior. **OK** abre y vuelve a
 consultar el tipo guardado. Los tipos compartidos pueden duplicarse a México.
+
+**Comportamientos** muestra la configuración verificada de México en consulta.
+**Todos** muestra las 121 posiciones en orden. Cada módulo conserva su
+selección en la URL.
+Las opciones sin filtro de módulo acreditado muestran **Solo en Todos**.
+La ficha requiere `INICIO13` y `MCIA5`. Al volver a abrir la ventana o
+seleccionar otro filtro, la tabla espera la respuesta de la consulta
+autorizada. La vista filtrada muestra el aviso de cobertura cuando su módulo
+aparece en `data.pendingModules`.
 
 ### Unidades de medida, Parámetros, Familias y Almacenes
 

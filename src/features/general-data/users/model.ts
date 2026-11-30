@@ -11,6 +11,7 @@ export type WebSession = {
   capabilities: {
     generalData: boolean
     companyDetails: boolean
+    behaviors?: boolean
     movementTypes: boolean
     catalogs: Record<CatalogKind, CatalogPermissions>
     movementActions: Record<"next" | "previous" | "search" | "create" | "edit", boolean>
