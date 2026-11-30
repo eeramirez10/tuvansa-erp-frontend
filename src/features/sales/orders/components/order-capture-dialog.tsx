@@ -37,6 +37,9 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
   const [companyId, setCompanyId] = useState(() => Number(sessionStorage.getItem(companySessionKey) ?? "1"))
   const options = useQuery(captureOptionsQuery(companyId))
   const movement = options.data?.types[0]
+  const period = options.data?.capturePeriod
+  const warehouses = options.data?.warehouses.toSorted((a, b) =>
+    Number(b.code === options.data?.defaultWarehouse) - Number(a.code === options.data?.defaultWarehouse))
   const [stage, setStage] = useState<"warehouse" | "capture" | "comments" | "continue">("warehouse")
   const [customer, setCustomer] = useState<CaptureCustomer | null>(null)
   const [product, setProduct] = useState<CaptureProduct | null>(null)
@@ -226,9 +229,16 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
         {discard ? <div className="grid gap-2"><p>¿Descartar la captura sin guardar?</p><div className="flex gap-2"><Button size="sm" onClick={() => onOpenChange(false)}>Sí, descartar</Button><Button size="sm" variant="outline" onClick={() => setDiscard(false)}>Continuar captura</Button></div></div> : stage === "warehouse" ? <>
           <h3 className="font-semibold">Almacén</h3>
           <DocumentBranchSelect value={companyId} onChange={setCompanyId} />
-          {options.isPending ? <Spinner /> : <div className="max-h-72 overflow-auto border"><table className="w-full text-left"><thead><tr><th>Almacén</th><th>Descripción</th></tr></thead><tbody>{options.data?.warehouses.map(w => <tr key={w.code} className="border-t hover:bg-muted"><td colSpan={2}><button className="grid w-full grid-cols-[5rem_1fr] p-2 text-left" disabled={!movement} onClick={() => {
+          {options.isPending ? <Spinner /> : <div className="max-h-72 overflow-auto border"><table className="w-full text-left"><thead><tr><th>Almacén</th><th>Descripción</th></tr></thead><tbody>{warehouses?.map(w => <tr key={w.code} className="border-t hover:bg-muted"><td colSpan={2}><button className="grid w-full grid-cols-[5rem_1fr] p-2 text-left" disabled={!movement} onClick={() => {
             if (!movement) return
-            form.setValue("typeCode", movement.code); form.setValue("warehouse", w.code); setStage("capture")
+            const defaultDate = options.data?.defaultDate
+            form.reset({
+              ...form.getValues(),
+              typeCode: movement.code,
+              warehouse: w.code,
+              ...(defaultDate && { orderedAt: defaultDate, from: defaultDate, dueAt: defaultDate }),
+            })
+            setStage("capture")
           }}><span>{w.code}</span><span>{w.description}</span></button></td></tr>)}</tbody></table>{options.data?.warehouses.length === 0 && <p className="p-2">No hay almacenes disponibles.</p>}</div>}
           <Button size="sm" variant="outline" onClick={close}>Cancelar</Button>
         </> : stage === "continue" ? <>
@@ -244,7 +254,7 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
                 <label className={headerField}><span className={headerLabel}>Tipo</span><Input aria-label="Tipo" className={inputClass} value={movement?.code ?? ""} readOnly /></label>
                 <Input aria-label="Descripción" className={inputClass} value={movement?.description ?? ""} readOnly />
                 <label className={headerField}><span className={headerLabel}>Número</span><Input aria-label="Número" className={inputClass} value={movement?.nextNumber ?? ""} readOnly title="Folio orientativo. El número definitivo se asigna al guardar." /></label>
-                <label className={headerField}><span className={headerLabel}>Fecha</span><Input aria-label="Fecha" className={inputClass} type="date" {...form.register("orderedAt")} /></label>
+                <label className={headerField}><span className={headerLabel}>Fecha</span><Input aria-label="Fecha" className={inputClass} type="date" min={period?.start ?? undefined} max={period?.end ?? undefined} {...form.register("orderedAt")} /></label>
                 <label className="flex items-center justify-center gap-1"><input type="checkbox" {...form.register("initial")} />Inicial</label>
 
                 <label className={headerField}><span className={headerLabel}>Cliente</span><Input aria-label="Cliente" className={inputClass} maxLength={6} {...form.register("customerCode", { onChange: () => { setCustomer(null); setProduct(null) } })} onBlur={e => { void form.register("customerCode").onBlur(e); void loadCustomer() }} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); void loadCustomer() } }} disabled={lines.length > 0} /></label>

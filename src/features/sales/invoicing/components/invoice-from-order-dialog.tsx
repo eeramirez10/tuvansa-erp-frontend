@@ -98,8 +98,9 @@ function InvoiceFromOrderDraft({ preview, saving, onSubmit, onClose }: {
                 min={preview.fiscalStart ?? undefined} max={preview.fiscalEnd ?? undefined} type="date" {...register("issuedAt")} />
             </div>
             <div id={fiscalPeriodId}>
-              <ErpDataMetric label="Ejercicio fiscal" value={`${preview.fiscalStart} al ${preview.fiscalEnd}`} />
+              <ErpDataMetric label="Fechas de emisión" value={`${preview.fiscalStart} al ${preview.fiscalEnd}`} />
             </div>
+            {preview.invoiceType && <ErpDataMetric label="Tipo de factura" value={preview.invoiceType} />}
             <ErpDataMetric label="Almacén" value={preview.warehouse} />
           </div>
           {!validDate && <p id={dateMessageId}>{errors.issuedAt?.message ?? "Captura una fecha dentro del ejercicio fiscal."}</p>}
