@@ -14,6 +14,7 @@ import { purchaseOrderActions } from "@/features/purchasing/purchase-orders/cons
 import { purchaseOrderKeys, purchaseOrderQueryOptions } from "@/features/purchasing/purchase-orders/logic"
 import type { PurchaseOrder, PurchaseOrderAction, PurchaseOrderConfirmationMode, PurchaseOrderRemovalResult } from "@/features/purchasing/purchase-orders/model"
 import { getAdjacentPurchaseOrder } from "@/features/purchasing/purchase-orders/services/purchase-order-service"
+import { PurchaseReceptionCreateDialog } from "@/features/purchasing/purchase-receptions/components/purchase-reception-create-dialog"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import { DesktopWindowIdentity, useDesktopWindowCollection } from "@/shared/ui/desktop-window-context"
@@ -33,6 +34,7 @@ export function PurchaseOrderCatalogPage() {
   const queryClient = useQueryClient()
   const { data: purchaseOrder } = useQuery({ ...purchaseOrderQueryOptions(id), enabled: id > 0 })
   const [searchOpen, setSearchOpen] = useState(false)
+  const [receiptOrderNumber, setReceiptOrderNumber] = useState<string | null>(null)
   const { windows: createWindows, openWindow: openCreateWindow, closeWindow: closeCreateWindow } = useDesktopWindowCollection<null>()
   const { windows: actionWindows, openWindow: openActionWindow, closeWindow: closeActionWindow } = useDesktopWindowCollection<PurchaseOrderActionWindow>()
   const { windows: editWindows, openWindow: openEditWindow, closeWindow: closeEditWindow } = useDesktopWindowCollection<number>()
@@ -82,6 +84,7 @@ export function PurchaseOrderCatalogPage() {
         onCreate={() => openCreateWindow("purchase-orders:create", null)}
         onEdit={() => { if (purchaseOrder) openEditWindow(`purchase-orders:${purchaseOrder.id}:edit`, purchaseOrder.id) }}
         onRemove={() => { if (purchaseOrder) openRemovalWindow(`purchase-orders:${purchaseOrder.id}:removal`, purchaseOrder.id) }}
+        onReceive={purchaseOrder?.documentKind === "order" ? () => setReceiptOrderNumber(purchaseOrder.number) : undefined}
         onNext={() => navigation.mutate("next")}
         onPrevious={() => navigation.mutate("previous")}
         onSearch={() => setSearchOpen(true)}
@@ -113,6 +116,13 @@ export function PurchaseOrderCatalogPage() {
         onClose={() => closeCreateWindow(windowId)}
         onCreated={(order) => { closeCreateWindow(windowId); setNotice(null); openPurchaseOrder(order) }}
       /></DesktopWindowIdentity>)}
+      {receiptOrderNumber && (
+        <DesktopWindowIdentity id={`purchase-orders:reception:${receiptOrderNumber}`} key={receiptOrderNumber}>
+          <PurchaseReceptionCreateDialog initialOrderNumber={receiptOrderNumber}
+            onClose={() => setReceiptOrderNumber(null)}
+            onCreated={(reception) => { setReceiptOrderNumber(null); void navigate(paths.purchaseReception(reception.id)) }} />
+        </DesktopWindowIdentity>
+      )}
       {actionWindows.map((window) => <DesktopWindowIdentity id={window.id} key={window.id}><PurchaseOrderActionDialog action={window.payload.action}
         confirmation={window.payload.confirmation} onClose={() => closeActionWindow(window.id)} purchaseOrder={window.payload.purchaseOrder}
         markedOnly={window.payload.markedOnly}

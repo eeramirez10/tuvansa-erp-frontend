@@ -31,11 +31,12 @@ type PurchaseReceptionActionWindow = {
   labelLineIds?: readonly number[]
 }
 type CancellationWindow = { id: number; kind: PurchaseReceptionCancellationKind }
+const isLocalOrderReception = (id: number) => id >= 6_700_000_000_000 && id < 6_700_100_000_000
 
 function cancellationKind(reception: PurchaseReception): PurchaseReceptionCancellationKind | null {
   if (reception.number.startsWith("GAW") && reception.totals.expenseTaxes) return "expense"
   if (reception.number.startsWith("RA") && reception.cancellationAvailable === true) return "reception"
-  return (reception.companyId ?? 1) === 1 && reception.id >= 6_700_000_000_000 && reception.id < 6_700_100_000_000
+  return (reception.companyId ?? 1) === 1 && isLocalOrderReception(reception.id)
     ? "reception"
     : null
 }
@@ -56,7 +57,8 @@ export function PurchaseReceptionCatalogPage() {
   const showCancellation = reception && kind
     ? () => openCancellation(`purchase-receptions:${reception.id}:cancel-${kind}`, { id: reception.id, kind })
     : undefined
-  const selectLine = reception && !reception.cancelled && /^R[AW]\d/.test(reception.number) && reception.lines.length > 0
+  const selectLine = reception && !reception.cancelled && reception.lines.length > 0 &&
+    (isLocalOrderReception(reception.id) || /^R[AW]\d/.test(reception.number))
   const selectedLine = selectLine && lineSelection?.receiptId === reception.id
     ? reception.lines.find((line) => line.id === lineSelection.lineId)
     : undefined

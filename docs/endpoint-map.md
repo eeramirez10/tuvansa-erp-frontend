@@ -20,7 +20,7 @@ regresa a `/ingresar`.
 | --- | --- |
 | Pedidos → Alta → Multicía del documento | `GET /sales/orders/capture/options?companyId=:id` devuelve el tipo y almacén de la multicía. La consulta de producto y `POST /sales/orders/capture` usan el mismo `companyId` y tipo. |
 | Órdenes de compra → Alta → Tipo de movimiento | `GET /purchasing/purchase-orders/create?companyId=:id&movementType=:clave` devuelve los tipos elegibles y sus valores de captura. Proveedores y `POST /purchasing/purchase-orders` reciben la misma selección. |
-| Recepciones → Nueva recepción | `GET /purchasing/purchase-receptions/create?orderNumber=:folio` muestra multicía y tipo resueltos a partir de la orden. `POST /purchasing/purchase-receptions` vuelve a comprobar el vínculo antes de guardar. |
+| Órdenes de compra o Recepciones → Nueva recepción | `GET /purchasing/purchase-receptions/create?orderNumber=:folio` muestra multicía, tipo, almacén y partidas pendientes de la orden. Desde la ficha de la orden se carga su folio al abrir. El `POST /purchasing/purchase-receptions` revalida el vínculo y guarda la recepción. |
 
 ## Proscai · Datos Generales
 
