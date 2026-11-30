@@ -16,6 +16,7 @@ function BehaviorsWindow() {
   const module = behaviorModules.find(item => item.value === filters[0])?.value
   const valid = filters.length === 0 || (filters.length === 1 && module !== undefined)
   const query = useQuery({ ...behaviorOptions(module), enabled: valid })
+  const checking = query.isPending || query.fetchStatus !== "idle"
   const pendingModules = query.data?.pendingModules ?? []
   const pendingCoverage = module ? pendingModules.filter(item => item === module) : pendingModules
 
@@ -25,14 +26,14 @@ function BehaviorsWindow() {
       onOpenChange={open => { if (!open) void navigate(paths.generalData) }}>
       <ErpDataDialogBody className="flex min-h-0 flex-1 flex-col gap-2 bg-card p-2 text-xs">
         {!valid && <p role="alert">El módulo indicado no es válido.</p>}
-        {valid && query.isPending && <p role="status" className="flex items-center gap-2"><Spinner />Consultando comportamientos</p>}
-        {valid && query.error && <AccessError error={query.error} retry={() => void query.refetch()} />}
-        {valid && query.data && <>
+        {valid && checking && <p role="status" className="flex items-center gap-2"><Spinner />Consultando comportamientos</p>}
+        {valid && !checking && query.isError && <AccessError error={query.error} retry={() => void query.refetch()} />}
+        {valid && !checking && query.isSuccess && <>
           <p className="font-medium">{module ? behaviorModuleLabel(module) : "Todos los módulos"}</p>
           {pendingCoverage.length > 0 && <p className="text-muted-foreground">
-            {pendingCoverage.length === behaviorModules.length
-              ? "Cobertura pendiente en todos los módulos."
-              : `Cobertura pendiente en ${pendingCoverage.map(behaviorModuleLabel).join(", ")}.`}
+            {module
+              ? "Faltan opciones por verificar en este módulo."
+              : `Cobertura parcial en ${pendingCoverage.map(behaviorModuleLabel).join(", ")}.`}
           </p>}
           {query.data.items.length === 0 ? <p>No hay opciones verificadas para este módulo.</p> : (
             <Table aria-label="Opciones de Comportamientos" containerClassName="min-h-0 flex-1 overflow-auto rounded-sm border">
@@ -47,7 +48,9 @@ function BehaviorsWindow() {
                 {query.data.items.map(({ position, label, modules, enabled }) => (
                   <TableRow key={position}>
                     <TableCell className="min-w-36 whitespace-normal">{label}</TableCell>
-                    <TableCell className="whitespace-normal">{modules.map(behaviorModuleLabel).join(", ")}</TableCell>
+                    <TableCell className="whitespace-normal">
+                      {modules.length ? modules.map(behaviorModuleLabel).join(", ") : "Solo en Todos"}
+                    </TableCell>
                     <TableCell>{enabled === null ? "Sin dato" : enabled ? "Activo" : "Inactivo"}</TableCell>
                   </TableRow>
                 ))}

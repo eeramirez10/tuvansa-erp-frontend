@@ -55,8 +55,13 @@ fichas. **Cancelar** restaura la ficha anterior. **OK** abre y vuelve a
 consultar el tipo guardado. Los tipos compartidos pueden duplicarse a México.
 
 **Comportamientos** muestra la configuración verificada de México en consulta.
-**Todos** abre la ruta sin filtro. Cada módulo conserva su selección en la URL.
-La ficha requiere `INICIO13` y `MCIA5` e indica la cobertura pendiente.
+**Todos** muestra las 121 posiciones en orden. Cada módulo conserva su
+selección en la URL.
+Las opciones sin filtro de módulo acreditado muestran **Solo en Todos**.
+La ficha requiere `INICIO13` y `MCIA5`. Al volver a abrir la ventana o
+seleccionar otro filtro, la tabla espera la respuesta de la consulta
+autorizada. La vista filtrada muestra el aviso de cobertura cuando su módulo
+aparece en `data.pendingModules`.
 
 ### Unidades de medida, Parámetros, Familias y Almacenes
 
