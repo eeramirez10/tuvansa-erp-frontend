@@ -54,7 +54,7 @@ usan la navegación y preferencias del frontend.
 fichas. **Cancelar** restaura la ficha anterior. **OK** abre y vuelve a
 consultar el tipo guardado. Los tipos compartidos pueden duplicarse a México.
 
-**Comportamientos** muestra la configuración verificada de México. Un administrador con acceso a la pantalla puede guardar el comportamiento 5 mediante `PATCH /general-data/behaviors/5` con `revision` y `override`. La opción **Usar valor de OMNIS** envía `null`.
+**Comportamientos** muestra la configuración verificada de México. Un administrador con acceso a la pantalla puede guardar el comportamiento 5 mediante `PATCH /general-data/behaviors/5` y el 109 mediante `PATCH /general-data/behaviors/109`. Ambos reciben `revision` y `override`. La opción **Usar valor de OMNIS** envía `null`.
 **Todos** muestra las 121 posiciones en orden. Cada módulo conserva su
 selección en la URL.
 Las opciones sin filtro de módulo acreditado muestran **Solo en Todos**.
@@ -713,6 +713,8 @@ de costo cero/ausente. Excel incluye Costos históricos. No se certifica aún el
 saldo contable conciliado ni se sustituye un costo faltante por el actual.
 
 ### Recepciones
+
+Si el 69 de OMNIS y el 109 efectivo están inactivos, **Nueva recepción** permite conservar o dar de baja la orden cuando se termina de surtir. Al confirmar **Dar de baja**, el `POST /purchasing/purchase-receptions` envía `retireCompletedOrder: true`. El guardado actualiza la lista de órdenes y conserva el folio vinculado en la recepción.
 
 La ruta web es `/recepciones/:purchaseReceptionId`. **Nueva recepción** abre el borrador por folio de una orden confirmada. **OK** registra las cantidades seleccionadas y navega a la ficha guardada. **Cancelar** descarta el borrador.
 

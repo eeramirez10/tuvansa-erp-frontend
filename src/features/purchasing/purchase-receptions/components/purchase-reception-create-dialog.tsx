@@ -18,6 +18,10 @@ import {
   type PurchaseReceptionCreatePreview,
 } from "@/features/purchasing/purchase-receptions/services/purchase-reception-create-service"
 import { getApiErrorMessage } from "@/shared/api/api-error"
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/shared/ui/alert-dialog"
 import { Button } from "@/shared/ui/button"
 import { Checkbox } from "@/shared/ui/checkbox"
 import { ErpDataDialog, ErpDataDialogBody, ErpDataTableViewport } from "@/shared/ui/erp-data-dialog"
@@ -38,6 +42,15 @@ const quantityFormat = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3
 const normalizeFolio = (value: string) => value.trim().toUpperCase()
 const moneyPattern = /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/
 const maximumIncrementables = 999999999999.99
+const roundQuantity = (value: number) => Number(value.toFixed(3))
+
+function completesOrder(preview: PurchaseReceptionCreatePreview, input: CreateDraftInput) {
+  const received = new Map(input.lines.map(({ orderLineId, quantity }) => [orderLineId, quantity]))
+  return preview.lines.every(({ orderLineId, fulfilled, factor, ordered }) => {
+    const base = roundQuantity((received.get(orderLineId) ?? 0) * factor)
+    return fulfilled >= ordered || (base > 0 && roundQuantity(fulfilled + base) >= ordered)
+  })
+}
 
 function draftSchema(preview: PurchaseReceptionCreatePreview) {
   return z.object({
@@ -306,6 +319,7 @@ export function PurchaseReceptionCreateDialog({ initialOrderNumber = "", onClose
   const queryClient = useQueryClient()
   const [folio, setFolio] = useState(() => normalizeFolio(initialOrderNumber))
   const [submittedFolio, setSubmittedFolio] = useState(() => normalizeFolio(initialOrderNumber))
+  const [pendingCompletion, setPendingCompletion] = useState<CreateDraftInput | null>(null)
   const inFlight = useRef(false)
   const requestKeys = useRef(new Map<string, string>())
   const normalizedFolio = normalizeFolio(folio)
@@ -349,11 +363,26 @@ export function PurchaseReceptionCreateDialog({ initialOrderNumber = "", onClose
 
   function submit(input: CreateDraftInput) {
     if (inFlight.current || !preview?.canWrite) return
+    if (preview.canRetireCompletedOrder && completesOrder(preview, input)) {
+      setPendingCompletion(input)
+      return
+    }
+    persist(input)
+  }
+
+  function persist(input: CreateDraftInput) {
+    if (inFlight.current) return
     const signature = JSON.stringify(input)
     const requestKey = requestKeys.current.get(signature) ?? crypto.randomUUID()
     requestKeys.current.set(signature, requestKey)
     inFlight.current = true
     save.mutate({ ...input, requestKey })
+  }
+
+  function confirmCompletion(retireCompletedOrder: boolean) {
+    if (!pendingCompletion) return
+    setPendingCompletion(null)
+    persist(retireCompletedOrder ? { ...pendingCompletion, retireCompletedOrder: true } : pendingCompletion)
   }
 
   return (
@@ -410,6 +439,19 @@ export function PurchaseReceptionCreateDialog({ initialOrderNumber = "", onClose
           </footer>
         )}
       </ErpDataDialogBody>
+      <AlertDialog open={pendingCompletion !== null} onOpenChange={(open) => { if (!open) setPendingCompletion(null) }}>
+        <AlertDialogContent className="z-[10001] sm:max-w-md" overlayClassName="z-[10001]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Pedido completo</AlertDialogTitle>
+            <AlertDialogDescription>¿Deseas dar de baja la orden de compra {pendingCompletion?.orderNumber}?</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Volver</AlertDialogCancel>
+            <AlertDialogAction variant="outline" onClick={() => confirmCompletion(false)}>Conservar orden</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={() => confirmCompletion(true)}>Dar de baja</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </ErpDataDialog>
   )
 }

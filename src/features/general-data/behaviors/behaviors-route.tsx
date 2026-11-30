@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { purchaseReceptionKeys } from "@/features/purchasing/purchase-receptions/logic"
 import { orderKeys } from "@/features/sales/orders/logic"
 import { Button } from "@/shared/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
@@ -11,8 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { AccessError } from "../users/components/directory-controls"
 import { WebAccessGate } from "../users/components/web-access-gate"
 import { behaviorOptions } from "./logic"
-import { behaviorModuleLabel, behaviorModules, behaviorWindowId, type BehaviorPilot } from "./model"
-import { saveSalesDiscountBehavior } from "./services/behaviors-service"
+import { behaviorModuleLabel, behaviorModules, behaviorWindowId, type WebBehaviorSetting } from "./model"
+import { saveWebBehavior } from "./services/behaviors-service"
 
 const pilotChoices = [
   { value: "native", label: "Usar valor de OMNIS" },
@@ -23,33 +24,35 @@ const pilotChoices = [
 const behaviorStatus = (enabled: boolean | null) => enabled === null ? "Sin dato" : enabled ? "Activo" : "Inactivo"
 type PilotChoice = typeof pilotChoices[number]["value"]
 
-function PilotDiscountSetting({ pilot }: { pilot: BehaviorPilot }) {
+function BehaviorSetting({ position, setting }: { position: 5 | 109; setting: WebBehaviorSetting }) {
   const queryClient = useQueryClient()
-  const current = pilot.override === null ? "native" : pilot.override ? "on" : "off"
+  const current = setting.override === null ? "native" : setting.override ? "on" : "off"
   const [draft, setDraft] = useState<{ revision: number; value: PilotChoice }>()
-  const value = draft?.revision === pilot.revision ? draft.value : current
+  const value = draft?.revision === setting.revision ? draft.value : current
   const save = useMutation({
-    mutationFn: saveSalesDiscountBehavior,
+    mutationFn: (input: Pick<WebBehaviorSetting, "revision" | "override">) => saveWebBehavior(position, input),
     onSuccess: async () => {
       setDraft(undefined)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["general-data", "behaviors"] }),
-        queryClient.invalidateQueries({ queryKey: [...orderKeys.all, "capture"] }),
+        queryClient.invalidateQueries({
+          queryKey: position === 5 ? [...orderKeys.all, "capture"] : [...purchaseReceptionKeys.all, "create"],
+        }),
       ])
     },
   })
 
   return <div className="grid gap-1 py-1">
-    <span>Piloto web · {behaviorStatus(pilot.override ?? pilot.nativeEnabled)}</span>
-    <span className="text-muted-foreground">OMNIS · {behaviorStatus(pilot.nativeEnabled)}</span>
-    {pilot.canEdit && <div className="flex flex-wrap items-center gap-1">
+    <span>{position === 5 ? "Piloto web" : "Recepciones web"} · {behaviorStatus(setting.override ?? setting.nativeEnabled)}</span>
+    <span className="text-muted-foreground">OMNIS · {behaviorStatus(setting.nativeEnabled)}</span>
+    {setting.canEdit && <div className="flex flex-wrap items-center gap-1">
       <Select items={pilotChoices} value={value} disabled={save.isPending}
-        onValueChange={next => { if (next !== null) { setDraft({ revision: pilot.revision, value: next }); save.reset() } }}>
-        <SelectTrigger aria-label="Comportamiento 5 para Ventas web" size="sm"><SelectValue /></SelectTrigger>
+        onValueChange={next => { if (next !== null) { setDraft({ revision: setting.revision, value: next }); save.reset() } }}>
+        <SelectTrigger aria-label={position === 5 ? "Comportamiento 5 para Ventas web" : "Comportamiento 109 para Recepciones web"} size="sm"><SelectValue /></SelectTrigger>
         <SelectContent>{pilotChoices.map(choice => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}</SelectContent>
       </Select>
       <Button size="sm" disabled={value === current || save.isPending}
-        onClick={() => save.mutate({ revision: pilot.revision, override: value === "native" ? null : value === "on" })}>
+        onClick={() => save.mutate({ revision: setting.revision, override: value === "native" ? null : value === "on" })}>
         {save.isPending && <Spinner />}Guardar
       </Button>
     </div>}
@@ -99,7 +102,12 @@ function BehaviorsWindow() {
                     <TableCell className="whitespace-normal">
                       {modules.length ? modules.map(behaviorModuleLabel).join(", ") : "Solo en Todos"}
                     </TableCell>
-                    <TableCell>{position === 5 && query.data.pilot ? <PilotDiscountSetting pilot={query.data.pilot} /> : behaviorStatus(enabled)}</TableCell>
+                    <TableCell>
+                      {position === 5 && query.data.pilot ? <BehaviorSetting position={5} setting={query.data.pilot} />
+                        : position === 109 && query.data.purchaseOrderRetention
+                          ? <BehaviorSetting position={109} setting={query.data.purchaseOrderRetention} />
+                          : behaviorStatus(enabled)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

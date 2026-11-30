@@ -39,6 +39,7 @@ export type PurchaseReceptionCreateInput = Pick<PurchaseReceptionCreatePreview, 
   supplierReference: string
   lines: Array<{ orderLineId: number; quantity: number }>
   pedimento?: PurchaseReceptionPedimento
+  retireCompletedOrder?: boolean
 }
 
 type PurchaseReceptionCreateResult = {
