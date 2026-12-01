@@ -194,6 +194,8 @@ export type TicketConversion = {
 
 export type TicketConversionInput = { expectedVersion: string; requestKey: string }
 
+export type TruckReturnPreview = { code: string; type: string; quantity: number; previousReturns: number }
+
 export type InvoicePanel = {
   invoice: { id: number; number: string }
   key: InvoicePanelKey

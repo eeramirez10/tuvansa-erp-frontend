@@ -13,7 +13,7 @@ import { movementKeys } from "@/features/inventories/movements/logic"
 import { productKeys } from "@/features/inventories/products/logic"
 import { invoiceKeys, invoicePanelQueryOptions, isLocalRemission } from "@/features/sales/invoicing/logic"
 import type { Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, StampingSimulation, TicketConversion, TicketConversionInput, TicketConversionResult } from "@/features/sales/invoicing/model"
-import { confirmInvoiceTransfer, convertTicketToInvoice, editInvoiceLinePieces, getInvoiceTransferPreview, simulateInvoiceStamping } from "@/features/sales/invoicing/services/invoice-service"
+import { confirmInvoiceTransfer, convertTicketToInvoice, editInvoiceLinePieces, getInvoiceTransferPreview, previewTruckReturns, simulateInvoiceStamping } from "@/features/sales/invoicing/services/invoice-service"
 import { orderKeys } from "@/features/sales/orders/logic"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
@@ -345,6 +345,48 @@ function GenericSummary({ data }: { data: InvoicePanel }) {
   )
 }
 
+function TruckSettlement({ data }: { data: InvoicePanel }) {
+  const fileInput = useRef<HTMLInputElement>(null)
+  const preview = useMutation({
+    mutationFn: async (file: File) => {
+      if (file.size > 60_000) throw new Error("El archivo de devoluciones excede el tamaño permitido.")
+      return previewTruckReturns(data.invoice.id, await file.text())
+    },
+  })
+  const header = data.items[0]
+  if (data.source !== "mysql" || Number(header?.companyId) !== 1) return <GenericSummary data={data} />
+
+  return (
+    <div className="grid gap-2">
+      <div className="grid grid-cols-2 gap-1 md:grid-cols-4">
+        <Field label="Factura" value={data.invoice.number} />
+        <Field label="Cliente" value={header.customer} />
+        <Field label="Ruta" value={header.route} />
+        <Field label="Fecha de ruta" value={date(header.routeAt)} />
+      </div>
+      <Card>
+        <CardHeader><CardTitle>Devolución</CardTitle></CardHeader>
+        <CardContent className="grid gap-1">
+          <DataTable columns={[
+            { label: "Código", key: "code" }, { label: "Devolución", key: "quantity", numeric: true },
+            { label: "de devs", key: "previousReturns", numeric: true }, { label: "Tipo", key: "type" },
+          ]} height="h-36" minWidth="min-w-full" rows={preview.data ?? []} />
+          <Input accept=".txt,text/plain" className="hidden" ref={fileInput} type="file" onChange={(event) => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ""
+            if (file) preview.mutate(file)
+          }} />
+          <Button className="w-fit" disabled={preview.isPending} onClick={() => fileInput.current?.click()} size="sm" type="button" variant="outline">
+            {preview.isPending ? "Leyendo…" : "Lee archivo"}
+          </Button>
+          {preview.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(preview.error)}</AlertDescription></Alert>}
+        </CardContent>
+      </Card>
+      {data.reason && <Alert><AlertDescription>{data.reason}</AlertDescription></Alert>}
+    </div>
+  )
+}
+
 function SealSimulation({ invoice, result }: { invoice: Invoice; result: StampingSimulation | null }) {
   return (
     <div className="grid gap-2">
@@ -467,6 +509,7 @@ function PanelContent({ data, invoice }: { data: InvoicePanel; invoice: Invoice 
     case "print": return <PrintOptions data={data} invoice={invoice} />
     case "lots": return <Lots data={data} />
     case "pieces": return <Pieces data={data} />
+    case "truck-settlement": return <TruckSettlement data={data} />
     case "transfer": return (
       <DataTable columns={[
         { label: "Código", key: "productCode" }, { label: "Descripción", key: "description" },

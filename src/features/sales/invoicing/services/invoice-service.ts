@@ -15,6 +15,7 @@ import type {
   StampingSimulation,
   TicketConversionInput,
   TicketConversionResult,
+  TruckReturnPreview,
 } from "@/features/sales/invoicing/model"
 import { apiClient } from "@/shared/api/api-client"
 
@@ -95,6 +96,14 @@ export async function getInvoicePanel(
   const response = await apiClient.get<ItemResponse<InvoicePanel>>(
     `/sales/invoices/${invoiceId}/${panelPaths[key]}`,
     { signal },
+  )
+  return response.data.data
+}
+
+export async function previewTruckReturns(invoiceId: number, content: string) {
+  const response = await apiClient.post<ItemResponse<TruckReturnPreview[]>>(
+    `/sales/invoices/${invoiceId}/${panelPaths["truck-settlement"]}/returns/preview`,
+    { content },
   )
   return response.data.data
 }
