@@ -196,6 +196,42 @@ export type TicketConversionInput = { expectedVersion: string; requestKey: strin
 
 export type TruckReturnPreview = { code: string; type: string; quantity: number; previousReturns: number }
 
+export type TruckSettlementLine = {
+  lineId: number | null
+  code: string
+  description: string
+  branch: number
+  agent: string
+  quantity: number
+  price: number
+  amount: number
+  returnA: number
+  returnB: number
+  returnC: number
+}
+
+export type TruckSettlementBranch = { id: number; branch: number; undelivered: boolean }
+
+export type TruckSettlement = {
+  lines: TruckSettlementLine[]
+  branches: TruckSettlementBranch[]
+  active: boolean
+  settled: boolean
+}
+
+export type TruckSettlementInput = { content: string; undeliveredBranchIds: number[] }
+
+export type TruckSettlementCalculation = {
+  lines: TruckSettlementLine[]
+  branches: TruckSettlementBranch[]
+  returns: TruckReturnPreview[]
+  subtotal: number
+  deliveredPercentage: number | null
+  tablePercentage: number
+  commission: number | null
+  commissionIssue?: string
+}
+
 export type InvoicePanel = {
   invoice: { id: number; number: string }
   key: InvoicePanelKey
@@ -209,4 +245,5 @@ export type InvoicePanel = {
   reason?: string
   stampingSimulation?: { result: StampingSimulation | null }
   ticketConversion?: TicketConversion
+  truckSettlement?: TruckSettlement
 }

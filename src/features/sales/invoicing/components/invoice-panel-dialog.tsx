@@ -13,12 +13,13 @@ import { movementKeys } from "@/features/inventories/movements/logic"
 import { productKeys } from "@/features/inventories/products/logic"
 import { invoiceKeys, invoicePanelQueryOptions, isLocalRemission } from "@/features/sales/invoicing/logic"
 import type { Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, StampingSimulation, TicketConversion, TicketConversionInput, TicketConversionResult } from "@/features/sales/invoicing/model"
-import { confirmInvoiceTransfer, convertTicketToInvoice, editInvoiceLinePieces, getInvoiceTransferPreview, previewTruckReturns, simulateInvoiceStamping } from "@/features/sales/invoicing/services/invoice-service"
+import { calculateTruckSettlement, confirmInvoiceTransfer, convertTicketToInvoice, editInvoiceLinePieces, getInvoiceTransferPreview, previewTruckReturns, simulateInvoiceStamping } from "@/features/sales/invoicing/services/invoice-service"
 import { orderKeys } from "@/features/sales/orders/logic"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card"
+import { Checkbox } from "@/shared/ui/checkbox"
 import {
   ErpDataDialog,
   ErpDataDialogBody,
@@ -39,6 +40,8 @@ type Props = {
 
 const decimal = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const stockQuantity = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 })
+const settlementQuantity = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+const wholeAmount = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 })
 const unitCost = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 const simulationDate = new Intl.DateTimeFormat("es-MX", {
   dateStyle: "short", timeStyle: "short", timeZone: "America/Mexico_City",
@@ -68,11 +71,13 @@ function Field({ label, value, className = "" }: { label: string; value: unknown
 function DataTable({
   columns,
   rows,
+  totals,
   height = "h-64",
   minWidth = "min-w-[700px]",
 }: {
-  columns: Array<{ label: string; key: string; format?: (value: unknown) => string; numeric?: boolean }>
+  columns: Array<{ label: string; key: string; format?: (value: unknown) => string; numeric?: boolean; truncate?: boolean }>
   rows: Array<Record<string, unknown>>
+  totals?: Record<string, string>
   height?: string
   minWidth?: string
 }) {
@@ -87,12 +92,19 @@ function DataTable({
           </TableRow>
         </TableHeader>
         <TableBody>
+          {totals && (
+            <TableRow className="font-semibold">
+              {columns.map(({ key, numeric }) => (
+                <TableCell className={numeric ? "px-1 text-right tabular-nums" : "px-1"} key={key}>{totals[key]}</TableCell>
+              ))}
+            </TableRow>
+          )}
           {rows.map((row, rowIndex) => (
             <TableRow key={text(row.id ?? row.lineId ?? rowIndex)}>
               {columns.map((column) => {
                 const value = column.format ? column.format(row[column.key]) : text(row[column.key])
                 return (
-                  <TableCell className={`whitespace-nowrap px-1 py-0.5 ${column.numeric ? "text-right tabular-nums" : ""}`} key={column.key}>
+                  <TableCell className={`whitespace-nowrap px-1 py-0.5 ${column.numeric ? "text-right tabular-nums" : ""} ${column.truncate ? "max-w-44 truncate" : ""}`} key={column.key} title={column.truncate ? value : undefined}>
                     {column.key === "policyNumber" && value && validPolicyId(row.policyId)
                       ? <Link className="text-primary underline" to={paths.accountingPolicy(row.policyId)}>{value}</Link>
                       : value}
@@ -347,42 +359,139 @@ function GenericSummary({ data }: { data: InvoicePanel }) {
 
 function TruckSettlement({ data }: { data: InvoicePanel }) {
   const fileInput = useRef<HTMLInputElement>(null)
+  const [undeliveredBranchIds, setUndeliveredBranchIds] = useState<number[]>([])
   const preview = useMutation({
     mutationFn: async (file: File) => {
       if (file.size > 60_000) throw new Error("El archivo de devoluciones excede el tamaño permitido.")
-      return previewTruckReturns(data.invoice.id, await file.text())
+      const content = await file.text()
+      return { content, returns: await previewTruckReturns(data.invoice.id, content) }
     },
+  })
+  const calculation = useMutation({
+    mutationFn: () => calculateTruckSettlement(data.invoice.id, {
+      content: preview.data?.content ?? "",
+      undeliveredBranchIds,
+    }),
   })
   const header = data.items[0]
   if (data.source !== "mysql" || Number(header?.companyId) !== 1) return <GenericSummary data={data} />
 
+  const settlement = data.truckSettlement
+  const result = calculation.data
+  const lines = result?.lines ?? settlement?.lines ?? []
+  const branches = result?.branches ?? settlement?.branches ?? []
+  const subtotal = result?.subtotal ?? lines.reduce((sum, line) => sum + line.amount, 0)
+  const busy = preview.isPending || calculation.isPending
+  const canCalculate = settlement?.active && !settlement.settled && settlement.lines.length > 0
+  const blockedReason = settlement?.settled
+    ? "La factura ya fue liquidada."
+    : settlement && !settlement.active
+      ? "La factura está cancelada o inactiva."
+      : settlement && settlement.lines.length === 0
+        ? "La factura no tiene partidas."
+        : data.reason
+
+  function markUndelivered(id: number, checked: boolean) {
+    calculation.reset()
+    setUndeliveredBranchIds((ids) => checked ? [...ids, id] : ids.filter((selectedId) => selectedId !== id))
+  }
+
   return (
-    <div className="grid gap-2">
+    <div className="@container/truck grid min-w-0 gap-2">
       <div className="grid grid-cols-2 gap-1 md:grid-cols-4">
         <Field label="Factura" value={data.invoice.number} />
         <Field label="Cliente" value={header.customer} />
         <Field label="Ruta" value={header.route} />
         <Field label="Fecha de ruta" value={date(header.routeAt)} />
       </div>
-      <Card>
-        <CardHeader><CardTitle>Devolución</CardTitle></CardHeader>
-        <CardContent className="grid gap-1">
-          <DataTable columns={[
-            { label: "Código", key: "code" }, { label: "Devolución", key: "quantity", numeric: true },
-            { label: "de devs", key: "previousReturns", numeric: true }, { label: "Tipo", key: "type" },
-          ]} height="h-36" minWidth="min-w-full" rows={preview.data ?? []} />
-          <Input accept=".txt,text/plain" className="hidden" ref={fileInput} type="file" onChange={(event) => {
-            const file = event.currentTarget.files?.[0]
-            event.currentTarget.value = ""
-            if (file) preview.mutate(file)
-          }} />
-          <Button className="w-fit" disabled={preview.isPending} onClick={() => fileInput.current?.click()} size="sm" type="button" variant="outline">
-            {preview.isPending ? "Leyendo…" : "Lee archivo"}
-          </Button>
-          {preview.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(preview.error)}</AlertDescription></Alert>}
-        </CardContent>
-      </Card>
-      {data.reason && <Alert><AlertDescription>{data.reason}</AlertDescription></Alert>}
+      <div className="grid min-w-0 items-start gap-2 @min-[44rem]/truck:grid-cols-[minmax(0,7fr)_minmax(16rem,3fr)]">
+        {settlement && (
+          <div className="min-w-0">
+            <DataTable columns={[
+              { label: "Código", key: "code" }, { label: "Descripción", key: "description", truncate: true },
+              { label: "Sucursal", key: "branch", numeric: true }, { label: "Prevent.", key: "agent", numeric: true },
+              { label: "Cant fact", key: "quantity", numeric: true, format: (value) => settlementQuantity.format(Number(value)) },
+              { label: "A", key: "returnA", numeric: true }, { label: "B", key: "returnB", numeric: true },
+              { label: "C", key: "returnC", numeric: true }, { label: "Precio", key: "price", numeric: true, format: number },
+              { label: "Importe", key: "amount", numeric: true, format: (value) => wholeAmount.format(Number(value)) },
+            ]} height="h-52 @min-[44rem]/truck:h-96" minWidth="min-w-[32rem]" rows={lines}
+              totals={lines.length ? { amount: wholeAmount.format(subtotal) } : undefined} />
+          </div>
+        )}
+        <div className={`grid min-w-0 gap-2 ${settlement ? "" : "col-span-full"}`}>
+          <Card>
+            <CardHeader><CardTitle>Devolución</CardTitle></CardHeader>
+            <CardContent className="grid min-w-0 gap-1">
+              <DataTable columns={[
+                { label: "Código", key: "code" }, { label: "Devolución", key: "quantity", numeric: true },
+                { label: "de devs", key: "previousReturns", numeric: true }, { label: "Tipo", key: "type" },
+              ]} height="h-32" minWidth="min-w-full" rows={result?.returns ?? preview.data?.returns ?? []} />
+              <Input accept=".txt,text/plain" className="hidden" disabled={busy} ref={fileInput} type="file" onChange={(event) => {
+                const file = event.currentTarget.files?.[0]
+                event.currentTarget.value = ""
+                if (file) {
+                  calculation.reset()
+                  preview.mutate(file)
+                }
+              }} />
+              <div className="flex flex-wrap gap-1">
+                <Button disabled={busy} onClick={() => fileInput.current?.click()} size="sm" type="button" variant="outline">
+                  {preview.isPending ? "Leyendo…" : "Lee archivo"}
+                </Button>
+                {(preview.data || preview.isError) && (
+                  <Button disabled={busy} size="sm" type="button" variant="ghost" onClick={() => {
+                    preview.reset()
+                    calculation.reset()
+                  }}>Quitar archivo</Button>
+                )}
+              </div>
+              {preview.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(preview.error)}</AlertDescription></Alert>}
+            </CardContent>
+          </Card>
+          {settlement && (
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(6.5rem,.9fr)] items-start gap-1.5">
+              <section aria-label="Sucursales no entregadas" className="min-w-0">
+                <p className="mb-1 text-[9px] font-medium">Sucursales no entregadas</p>
+                <ErpDataTableViewport axes="xy" className="h-32">
+                  <Table className="text-[9px]" containerClassName="overflow-visible">
+                    <TableHeader className="sticky top-0 z-[1] bg-muted">
+                      <TableRow>
+                        <TableHead className="h-5 px-1 text-[9px]">Sucursal</TableHead>
+                        <TableHead className="h-5 px-1 text-[9px]">OK</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {branches.map((branch) => (
+                        <TableRow key={branch.id}>
+                          <TableCell className="px-1 py-1 tabular-nums">{branch.branch}</TableCell>
+                          <TableCell className="px-1 py-1">
+                            <Checkbox aria-label={`Sucursal ${branch.branch} no entregada`}
+                              checked={undeliveredBranchIds.includes(branch.id)}
+                              disabled={busy || !canCalculate}
+                              onCheckedChange={(checked) => markUndelivered(branch.id, checked)} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  {branches.length === 0 && <p className="px-1 py-2 text-muted-foreground">Sin sucursales.</p>}
+                </ErpDataTableViewport>
+              </section>
+              <div className="grid gap-1.5">
+                <Button disabled={busy || !canCalculate || preview.isError} onClick={() => calculation.mutate()} size="sm" type="button">
+                  {calculation.isPending ? "Calculando…" : "Calcula"}
+                </Button>
+                <Field label="Pedidos %" value={result ? result.deliveredPercentage === null ? "?" : number(result.deliveredPercentage) : ""} />
+                <Field label="% tabla" value={result?.tablePercentage} />
+                <Field label="Comisión" value={result ? result.commission === null ? "—" : number(result.commission) : ""} />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      {calculation.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(calculation.error)}</AlertDescription></Alert>}
+      {result?.commissionIssue && <Alert><AlertDescription>{result.commissionIssue}</AlertDescription></Alert>}
+      {blockedReason && <Alert><AlertDescription>{blockedReason}</AlertDescription></Alert>}
     </div>
   )
 }
@@ -509,7 +618,7 @@ function PanelContent({ data, invoice }: { data: InvoicePanel; invoice: Invoice 
     case "print": return <PrintOptions data={data} invoice={invoice} />
     case "lots": return <Lots data={data} />
     case "pieces": return <Pieces data={data} />
-    case "truck-settlement": return <TruckSettlement data={data} />
+    case "truck-settlement": return <TruckSettlement data={data} key={data.invoice.id} />
     case "transfer": return (
       <DataTable columns={[
         { label: "Código", key: "productCode" }, { label: "Descripción", key: "description" },
@@ -679,8 +788,9 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
   return (
     <ErpDataDialog
       className="sm:max-w-[62rem]"
-      defaultWidth={editPieces ? 370 : 736}
+      defaultWidth={editPieces ? 370 : panel.key === "truck-settlement" ? 984 : 736}
       description={`${panel.label} de la factura ${invoice.number}`}
+      keepMounted={panel.key === "truck-settlement"}
       onOpenChange={(open) => { if (open || !converting.current) onOpenChange(open) }}
       title={editPieces ? "Cambio pzas" : panel.label}
       tone="sales"

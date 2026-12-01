@@ -27,3 +27,13 @@ si se regeneró.
 
 **Sellar** ofrece la simulación de timbrado para los folios FAW web que
 habilite la API. La simulación se identifica con **Sin validez fiscal**.
+
+## Liquidación camión
+
+En **Facturación → Sumarios → Liquidación camión**, la ventana carga las
+partidas y sucursales de una factura histórica de México. **Lee archivo**
+agrupa las devoluciones por tipo y producto. En **Sucursales no entregadas**,
+marca las que correspondan y pulsa **Calcula** para ver las cantidades A/B/C,
+el importe de la lista, el porcentaje de pedidos, el porcentaje de tabla y
+la comisión que devuelve la API. Al reemplazar o quitar el archivo, o al cambiar
+una sucursal, vuelve a calcular con los datos elegidos. El cálculo es de consulta.
