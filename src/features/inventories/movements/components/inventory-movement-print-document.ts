@@ -28,6 +28,7 @@ const styles = `
   th { background: #d0d0d0; print-color-adjust: exact; }
   tbody { font-size: 9pt; }
   td { overflow-wrap: anywhere; }
+  .product-code { min-width: 9ch; }
   tr { break-inside: avoid; }
   .number { text-align: right; white-space: nowrap; }
   .customs { margin: 2pt 0 0; font-size: 8pt; }
@@ -59,7 +60,7 @@ export function buildInventoryMovementPrintDocument(report: InventoryMovementPri
       ? `<p class="customs">Pedimento ${text(lot.entry)} · Fecha ${text(formatDate(lot.date))} · Aduana ${text(lot.office)}</p>`
       : ""
     return `<tr><td class="number">${index + 1}</td><td class="number">${formatMovementValue(line.quantity)}</td>
-      <td>${text(line.productCode)}</td><td>${text(line.description)}${customs}</td>
+      <td class="product-code">${text(line.productCode)}</td><td>${text(line.description)}${customs}</td>
       ${transfer ? `<td>${text(line.warehouse ?? "")}</td>` : ""}
       <td class="number">$ ${cost.format(line.cost)}</td><td class="number">$ ${formatMovementValue(line.cents / 100)}</td></tr>`
   }).join("")
