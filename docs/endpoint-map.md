@@ -171,6 +171,7 @@ ese importe al saldo bancario actual para mostrar el saldo proyectado.
 | Conciliar | Consultar pendientes y saldo bancario actual | GET `/treasury/bank-accounts/:bankAccountId/actions/reconciliation` | `bankAccountKeys.panel(accountId, "reconciliation")` |
 | Sel. | Cambiar movimientos seleccionados y saldo proyectado | Borrador local | `bank-reconciliation-dialog.tsx` |
 | Imprimir Póliza | Abrir la vista de impresión de la partida resaltada | GET `/accounting/policies/:policyId` | `bank-policy-print.ts` |
+| Imprimir Cheque | Abrir la vista previa de la partida resaltada con `canPrintCheck` y validar sus datos al imprimir | GET `/treasury/bank-accounts/:bankAccountId/actions/reconciliation/check-print?movementId=...` | `bank-check-print-dialog.tsx` |
 | Tránsito | Marcar o desmarcar la partida resaltada | PATCH `/treasury/bank-accounts/:bankAccountId/actions/reconciliation/transit` | `bank-account-service.ts` |
 | FP | Guardar la fecha de posfechado de la póliza histórica resaltada | PATCH `/treasury/bank-accounts/:bankAccountId/actions/reconciliation/postdate` | Invalida Conciliar, Auxiliar y Pólizas |
 | Detalle | Consultar documentos enlazados a la partida histórica resaltada | GET `/treasury/bank-accounts/:bankAccountId/actions/reconciliation/detail?movementId=...` | Auxiliar de la partida |

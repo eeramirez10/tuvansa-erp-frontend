@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { z } from "zod"
 
 import { accountingPolicyQueryOptions } from "@/features/accounting/policies/logic"
+import { BankCheckPrintDialog } from "@/features/treasury/banking/components/bank-check-print-dialog"
 import { BankPanelTable, type BankPanelColumn } from "@/features/treasury/banking/components/bank-panel-table"
 import { printBankPolicy } from "@/features/treasury/banking/components/bank-policy-print"
 import { BankReconciliationDetail } from "@/features/treasury/banking/components/bank-reconciliation-detail"
@@ -71,7 +72,7 @@ function reconciliationSchema({ earliest, latest, projected }: { earliest: strin
   })
 }
 
-function ReconciliationDraft({ data, locked, saving, changingTransit, onClose, onSave, onTransit, onPostdate, onDetail }: {
+function ReconciliationDraft({ data, locked, saving, changingTransit, onClose, onSave, onTransit, onPostdate, onDetail, onPrintCheck }: {
   data: BankPanel
   locked: boolean
   saving: boolean
@@ -81,6 +82,7 @@ function ReconciliationDraft({ data, locked, saving, changingTransit, onClose, o
   onTransit: (input: BankTransitInput) => Promise<boolean>
   onPostdate: (input: PostdateDraft) => void
   onDetail: (movementId: number) => void
+  onPrintCheck: (movementId: number) => void
 }) {
   const dateId = useId()
   const balanceId = useId()
@@ -195,7 +197,8 @@ function ReconciliationDraft({ data, locked, saving, changingTransit, onClose, o
             onClick={() => { if (policyId !== null) print.mutate(policyId) }}>
             {print.isPending && <Spinner />}Imprimir Póliza
           </Button>
-          <Button disabled size="xs" type="button" variant="outline">Imprimir Cheque</Button>
+          <Button disabled={locked || focusedId === null || focused?.canPrintCheck !== true} size="xs" type="button" variant="outline"
+            onClick={() => { if (focusedId !== null) onPrintCheck(focusedId) }}>Imprimir Cheque</Button>
           <Button disabled={locked || focused?.canChangeTransit !== true} size="xs" type="button" variant="outline"
             aria-pressed={focused?.inTransit === "*"} onClick={async () => {
               if (!focused || typeof focused.movementId !== "number") return
@@ -276,6 +279,7 @@ export function BankReconciliationDialog({ account, onOpenChange }: {
   const [draftVersion, setDraftVersion] = useState(0)
   const [postdateDraft, setPostdateDraft] = useState<PostdateDraft | null>(null)
   const [detailMovementId, setDetailMovementId] = useState<number | null>(null)
+  const [checkMovementId, setCheckMovementId] = useState<number | null>(null)
   const inFlight = useRef(false)
   const requestKeys = useRef(new Map<string, string>())
   const query = useQuery({
@@ -384,8 +388,10 @@ export function BankReconciliationDialog({ account, onOpenChange }: {
         </AlertDescription></Alert>}
         {ready && query.data ? (
           <ReconciliationDraft data={query.data} key={draftVersion}
-            locked={query.isFetching || save.isPending || transit.isPending || postdateDraft !== null || detailMovementId !== null}
+            locked={query.isFetching || save.isPending || transit.isPending || postdateDraft !== null
+              || detailMovementId !== null || checkMovementId !== null}
             onClose={close} onSave={submit} onTransit={changeTransit} onPostdate={setPostdateDraft} onDetail={setDetailMovementId}
+            onPrintCheck={setCheckMovementId}
             saving={save.isPending} changingTransit={transit.isPending} />
         ) : (
           <div className="flex justify-end gap-1">
@@ -401,6 +407,9 @@ export function BankReconciliationDialog({ account, onOpenChange }: {
       {detailMovementId !== null && <DesktopWindowIdentity id={`banking:${account.id}:reconciliation:detail`}>
         <BankReconciliationDetail accountId={account.id} movementId={detailMovementId}
           onClose={() => setDetailMovementId(null)} />
+      </DesktopWindowIdentity>}
+      {checkMovementId !== null && <DesktopWindowIdentity id={`banking:${account.id}:reconciliation:check-print`}>
+        <BankCheckPrintDialog account={account} movementId={checkMovementId} onClose={() => setCheckMovementId(null)} />
       </DesktopWindowIdentity>}
     </ErpDataDialog>
   )

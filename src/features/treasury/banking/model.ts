@@ -100,6 +100,16 @@ export type BankPanel = {
   reason?: string
 }
 
+export type BankCheckPrint = {
+  format: "QSANMLIL"
+  checkNumber: string
+  policyNumber: string
+  date: string
+  beneficiary: string
+  amount: number
+  amountInWords: string
+}
+
 export type BankReconciliationInput = {
   requestKey: string
   movementIds: number[]

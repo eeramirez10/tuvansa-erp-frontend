@@ -1,5 +1,5 @@
 import type {
-  BankAccount, BankAccountFormPreview, BankAccountSearchResponse, BankPanel, BankPanelKey, BankPostdateInput, BankReconciliation,
+  BankAccount, BankAccountFormPreview, BankAccountSearchResponse, BankCheckPrint, BankPanel, BankPanelKey, BankPostdateInput, BankReconciliation,
   BankReconciliationInput, BankTransfer, BankTransferInput, BankTransferPreview, BankTransitInput, CreateBankAccountInput, UpdateBankAccountInput,
 } from "@/features/treasury/banking/model"
 import { apiClient } from "@/shared/api/api-client"
@@ -83,6 +83,13 @@ export async function getBankReconciliationDetail(id: number, movementId: number
     signal, params: { movementId },
   })
   return response.data
+}
+
+export async function getBankReconciliationCheck(id: number, movementId: number, signal?: AbortSignal) {
+  const response = await apiClient.get<ItemResponse<BankCheckPrint>>(
+    `/treasury/bank-accounts/${id}/actions/reconciliation/check-print`, { signal, params: { movementId } },
+  )
+  return response.data.data
 }
 
 export async function registerBankReconciliation(id: number, input: BankReconciliationInput) {
