@@ -12,8 +12,8 @@ import { clientKeys } from "@/features/accounts-receivable/clients/logic"
 import { movementKeys } from "@/features/inventories/movements/logic"
 import { productKeys } from "@/features/inventories/products/logic"
 import { invoiceKeys, invoicePanelQueryOptions, isLocalRemission } from "@/features/sales/invoicing/logic"
-import type { Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, StampingSimulation, TicketConversion, TicketConversionInput, TicketConversionResult } from "@/features/sales/invoicing/model"
-import { calculateTruckSettlement, confirmInvoiceTransfer, convertTicketToInvoice, editInvoiceLinePieces, getInvoiceTransferPreview, previewTruckReturns, simulateInvoiceStamping } from "@/features/sales/invoicing/services/invoice-service"
+import type { Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, StampingSimulation, TicketConversion, TicketConversionInput, TicketConversionResult, TruckSettlementPostingPreview } from "@/features/sales/invoicing/model"
+import { calculateTruckSettlement, confirmInvoiceTransfer, convertTicketToInvoice, editInvoiceLinePieces, getInvoiceTransferPreview, previewTruckReturns, previewTruckSettlementPosting, simulateInvoiceStamping } from "@/features/sales/invoicing/services/invoice-service"
 import { orderKeys } from "@/features/sales/orders/logic"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
@@ -357,6 +357,62 @@ function GenericSummary({ data }: { data: InvoicePanel }) {
   )
 }
 
+const payeeRoles = { driver: "Chofer", helper: "Ayudante", secondHelper: "Segundo ayudante" }
+
+function TruckSettlementPostingReview({ preview }: { preview: TruckSettlementPostingPreview }) {
+  return (
+    <section className="grid min-w-0 gap-2" aria-label="Vista previa de liquidación">
+      <h3 className="text-[11px] font-semibold">Vista previa de liquidación</h3>
+      <div className="grid min-w-0 items-start gap-2 @min-[44rem]/truck:grid-cols-3">
+        {preview.documents.map((document) => (
+          <Card className="min-w-0" key={document.type} size="sm">
+            <CardHeader><CardTitle>Folio {document.number}</CardTitle></CardHeader>
+            <CardContent className="grid min-w-0 gap-1.5">
+              <div className="grid grid-cols-2 gap-1">
+                <Field label="Movimiento" value={document.movement} />
+                <Field label="Almacén" value={document.warehouse} />
+              </div>
+              {document.exists && <p className="text-[9px] font-medium">El folio ya existe.</p>}
+              {!document.warehouseConfigured && <p className="text-[9px] font-medium">Almacén sin configurar.</p>}
+              {document.movementTypes.length > 0 ? (
+                <p className="text-[9px] text-muted-foreground">
+                  {document.movementTypes.map(({ company, module, effect }) =>
+                    `Compañía ${company} · Módulo ${module} · Efecto CxC ${effect}`).join(" / ")}
+                </p>
+              ) : (
+                <p className="text-[9px] font-medium">Tipo de movimiento sin configurar.</p>
+              )}
+              {document.lines.length > 0 ? (
+                <DataTable columns={[
+                  { label: "Código", key: "code" }, { label: "Sucursal", key: "branch", numeric: true },
+                  { label: "Cantidad", key: "quantity", numeric: true, format: (value) => stockQuantity.format(Number(value)) },
+                  { label: "Precio", key: "price", numeric: true, format: number },
+                ]} height="max-h-28" minWidth="min-w-full" rows={document.lines} />
+              ) : (
+                <p className="text-[9px] text-muted-foreground">Sin partidas previstas.</p>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <Card size="sm">
+        <CardHeader><CardTitle>Comisión por beneficiario</CardTitle></CardHeader>
+        <CardContent className="min-w-0">
+          <DataTable columns={[
+            { label: "Rol", key: "role" }, { label: "Código proveedor", key: "code" },
+            { label: "Proveedor", key: "status" }, { label: "Comisión nominal", key: "amount", numeric: true },
+          ]} height="max-h-28" minWidth="min-w-full" rows={preview.payees.map((payee) => ({
+            role: payeeRoles[payee.role],
+            code: payee.code,
+            status: payee.exists ? "Registrado" : payee.code ? "No encontrado" : "Sin asignar",
+            amount: payee.nominalAmount === null ? "—" : number(payee.nominalAmount),
+          }))} />
+        </CardContent>
+      </Card>
+    </section>
+  )
+}
+
 function TruckSettlement({ data }: { data: InvoicePanel }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [undeliveredBranchIds, setUndeliveredBranchIds] = useState<number[]>([])
@@ -367,12 +423,9 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
       return { content, returns: await previewTruckReturns(data.invoice.id, content) }
     },
   })
-  const calculation = useMutation({
-    mutationFn: () => calculateTruckSettlement(data.invoice.id, {
-      content: preview.data?.content ?? "",
-      undeliveredBranchIds,
-    }),
-  })
+  const draft = { content: preview.data?.content ?? "", undeliveredBranchIds }
+  const calculation = useMutation({ mutationFn: () => calculateTruckSettlement(data.invoice.id, draft) })
+  const posting = useMutation({ mutationFn: () => previewTruckSettlementPosting(data.invoice.id, draft) })
   const header = data.items[0]
   if (data.source !== "mysql" || Number(header?.companyId) !== 1) return <GenericSummary data={data} />
 
@@ -381,7 +434,7 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
   const lines = result?.lines ?? settlement?.lines ?? []
   const branches = result?.branches ?? settlement?.branches ?? []
   const subtotal = result?.subtotal ?? lines.reduce((sum, line) => sum + line.amount, 0)
-  const busy = preview.isPending || calculation.isPending
+  const busy = preview.isPending || calculation.isPending || posting.isPending
   const canCalculate = settlement?.active && !settlement.settled && settlement.lines.length > 0
   const blockedReason = settlement?.settled
     ? "La factura ya fue liquidada."
@@ -391,8 +444,13 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
         ? "La factura no tiene partidas."
         : data.reason
 
-  function markUndelivered(id: number, checked: boolean) {
+  function resetCalculations() {
     calculation.reset()
+    posting.reset()
+  }
+
+  function markUndelivered(id: number, checked: boolean) {
+    resetCalculations()
     setUndeliveredBranchIds((ids) => checked ? [...ids, id] : ids.filter((selectedId) => selectedId !== id))
   }
 
@@ -430,7 +488,7 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
                 const file = event.currentTarget.files?.[0]
                 event.currentTarget.value = ""
                 if (file) {
-                  calculation.reset()
+                  resetCalculations()
                   preview.mutate(file)
                 }
               }} />
@@ -441,7 +499,7 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
                 {(preview.data || preview.isError) && (
                   <Button disabled={busy} size="sm" type="button" variant="ghost" onClick={() => {
                     preview.reset()
-                    calculation.reset()
+                    resetCalculations()
                   }}>Quitar archivo</Button>
                 )}
               </div>
@@ -478,7 +536,10 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
                 </ErpDataTableViewport>
               </section>
               <div className="grid gap-1.5">
-                <Button disabled={busy || !canCalculate || preview.isError} onClick={() => calculation.mutate()} size="sm" type="button">
+                <Button disabled={busy || !canCalculate || preview.isError} onClick={() => {
+                  posting.reset()
+                  calculation.mutate()
+                }} size="sm" type="button">
                   {calculation.isPending ? "Calculando…" : "Calcula"}
                 </Button>
                 <Field label="Pedidos %" value={result ? result.deliveredPercentage === null ? "?" : number(result.deliveredPercentage) : ""} />
@@ -491,6 +552,15 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
       </div>
       {calculation.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(calculation.error)}</AlertDescription></Alert>}
       {result?.commissionIssue && <Alert><AlertDescription>{result.commissionIssue}</AlertDescription></Alert>}
+      {result && (
+        <div className="flex justify-end">
+          <Button disabled={busy || !canCalculate} onClick={() => posting.mutate()} size="sm" type="button" variant="outline">
+            {posting.isPending ? "Cargando…" : "Revisar liquidación"}
+          </Button>
+        </div>
+      )}
+      {posting.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(posting.error)}</AlertDescription></Alert>}
+      {posting.data && <TruckSettlementPostingReview preview={posting.data} />}
       {blockedReason && <Alert><AlertDescription>{blockedReason}</AlertDescription></Alert>}
     </div>
   )

@@ -37,3 +37,8 @@ marca las que correspondan y pulsa **Calcula** para ver las cantidades A/B/C,
 el importe de la lista, el porcentaje de pedidos, el porcentaje de tabla y
 la comisión que devuelve la API. Al reemplazar o quitar el archivo, o al cambiar
 una sucursal, vuelve a calcular con los datos elegidos. El cálculo es de consulta.
+
+Después de **Calcula**, **Revisar liquidación** abre una vista previa con los
+folios A/B/C, sus almacenes y partidas, y la comisión nominal por proveedor.
+La revisión muestra los folios existentes y los datos de catálogo pendientes.
+Si cambias el archivo o las sucursales, vuelve a calcular antes de revisar.

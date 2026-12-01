@@ -18,6 +18,7 @@ import type {
   TruckReturnPreview,
   TruckSettlementCalculation,
   TruckSettlementInput,
+  TruckSettlementPostingPreview,
 } from "@/features/sales/invoicing/model"
 import { apiClient } from "@/shared/api/api-client"
 
@@ -113,6 +114,14 @@ export async function previewTruckReturns(invoiceId: number, content: string) {
 export async function calculateTruckSettlement(invoiceId: number, input: TruckSettlementInput) {
   const response = await apiClient.post<ItemResponse<TruckSettlementCalculation>>(
     `/sales/invoices/${invoiceId}/${panelPaths["truck-settlement"]}/calculate`,
+    input,
+  )
+  return response.data.data
+}
+
+export async function previewTruckSettlementPosting(invoiceId: number, input: TruckSettlementInput) {
+  const response = await apiClient.post<ItemResponse<TruckSettlementPostingPreview>>(
+    `/sales/invoices/${invoiceId}/${panelPaths["truck-settlement"]}/posting/preview`,
     input,
   )
   return response.data.data

@@ -232,6 +232,25 @@ export type TruckSettlementCalculation = {
   commissionIssue?: string
 }
 
+export type TruckSettlementPostingPreview = {
+  documents: Array<{
+    number: string
+    type: "A" | "B" | "C"
+    movement: "CA" | "CB" | "CC"
+    warehouse: string
+    warehouseConfigured: boolean
+    movementTypes: Array<{ company: number; module: number; effect: number }>
+    exists: boolean
+    lines: Array<{ code: string; branch: number; quantity: number; price: number }>
+  }>
+  payees: Array<{
+    role: "driver" | "helper" | "secondHelper"
+    code: string
+    exists: boolean
+    nominalAmount: number | null
+  }>
+}
+
 export type InvoicePanel = {
   invoice: { id: number; number: string }
   key: InvoicePanelKey
