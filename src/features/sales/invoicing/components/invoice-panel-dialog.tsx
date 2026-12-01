@@ -1,22 +1,34 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { Link } from "react-router"
 import { z } from "zod"
 
 import { paths } from "@/app/router/paths"
+import { supplierKeys } from "@/features/accounts-payable/suppliers/logic"
 import { clientKeys } from "@/features/accounts-receivable/clients/logic"
 import { movementKeys } from "@/features/inventories/movements/logic"
 import { productKeys } from "@/features/inventories/products/logic"
 import { invoiceKeys, invoicePanelQueryOptions, isLocalRemission } from "@/features/sales/invoicing/logic"
-import type { Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, StampingSimulation, TicketConversion, TicketConversionInput, TicketConversionResult, TruckSettlementPostingPreview } from "@/features/sales/invoicing/model"
-import { calculateTruckSettlement, confirmInvoiceTransfer, convertTicketToInvoice, editInvoiceLinePieces, getInvoiceTransferPreview, previewTruckReturns, previewTruckSettlementPosting, simulateInvoiceStamping } from "@/features/sales/invoicing/services/invoice-service"
+import type {
+  Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, StampingSimulation, TicketConversion,
+  TicketConversionInput, TicketConversionResult, TruckSettlementConfirmationInput, TruckSettlementInput,
+  TruckSettlementPostingPreview, TruckSettlementReceipt,
+} from "@/features/sales/invoicing/model"
+import {
+  calculateTruckSettlement, confirmInvoiceTransfer, confirmTruckSettlementPosting, convertTicketToInvoice,
+  editInvoiceLinePieces, getInvoiceTransferPreview, previewTruckReturns, previewTruckSettlementPosting, simulateInvoiceStamping,
+} from "@/features/sales/invoicing/services/invoice-service"
 import { orderKeys } from "@/features/sales/orders/logic"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/shared/ui/alert-dialog"
 import { Button } from "@/shared/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card"
 import { Checkbox } from "@/shared/ui/checkbox"
@@ -362,7 +374,10 @@ const payeeRoles = { driver: "Chofer", helper: "Ayudante", secondHelper: "Segund
 function TruckSettlementPostingReview({ preview }: { preview: TruckSettlementPostingPreview }) {
   return (
     <section className="grid min-w-0 gap-2" aria-label="Vista previa de liquidación">
-      <h3 className="text-[11px] font-semibold">Vista previa de liquidación</h3>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[11px] font-semibold">Vista previa de liquidación</h3>
+        {preview.confirmation?.date && <Field label="Fecha de registro" value={date(preview.confirmation.date)} />}
+      </header>
       <div className="grid min-w-0 items-start gap-2 @min-[44rem]/truck:grid-cols-3">
         {preview.documents.map((document) => (
           <Card className="min-w-0" key={document.type} size="sm">
@@ -413,9 +428,51 @@ function TruckSettlementPostingReview({ preview }: { preview: TruckSettlementPos
   )
 }
 
+function TruckSettlementPostingReceipt({ receipt }: { receipt: TruckSettlementReceipt }) {
+  const amountColumn = { label: "Importe (MXN)", key: "amount", numeric: true, format: number }
+  return (
+    <section className="grid min-w-0 gap-2" aria-label="Comprobante de liquidación">
+      <Alert role="status">
+        <AlertTitle>Liquidación registrada</AlertTitle>
+        <AlertDescription>{receipt.number} · {date(receipt.date)}</AlertDescription>
+      </Alert>
+      <Card size="sm">
+        <CardHeader><CardTitle>Folios generados</CardTitle></CardHeader>
+        <CardContent className="min-w-0">
+          <DataTable columns={[
+            { label: "Folio", key: "number" }, { label: "Almacén", key: "warehouse" },
+            { ...amountColumn, key: "total" },
+          ]} height="max-h-32" minWidth="min-w-full" rows={receipt.documents} />
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader><CardTitle>Movimientos de cuentas por cobrar</CardTitle></CardHeader>
+        <CardContent className="min-w-0">
+          <DataTable columns={[{ label: "Movimiento", key: "movement" }, amountColumn]}
+            height="max-h-32" minWidth="min-w-full" rows={receipt.credits} />
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader><CardTitle>Movimientos de cuentas por pagar</CardTitle></CardHeader>
+        <CardContent className="min-w-0">
+          <DataTable columns={[
+            { label: "Beneficiario", key: "role" }, { label: "Proveedor", key: "code" },
+            { label: "Movimiento", key: "movement" }, amountColumn,
+          ]} height="max-h-32" minWidth="min-w-full"
+            rows={receipt.commissions.map((entry) => ({ ...entry, role: payeeRoles[entry.role] }))} />
+        </CardContent>
+      </Card>
+    </section>
+  )
+}
+
 function TruckSettlement({ data }: { data: InvoicePanel }) {
+  const queryClient = useQueryClient()
   const fileInput = useRef<HTMLInputElement>(null)
+  const requestKeys = useRef(new Map<string, string>())
+  const submitting = useRef(false)
   const [undeliveredBranchIds, setUndeliveredBranchIds] = useState<number[]>([])
+  const [confirmationOpen, setConfirmationOpen] = useState(false)
   const preview = useMutation({
     mutationFn: async (file: File) => {
       if (file.size > 60_000) throw new Error("El archivo de devoluciones excede el tamaño permitido.")
@@ -425,17 +482,38 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
   })
   const draft = { content: preview.data?.content ?? "", undeliveredBranchIds }
   const calculation = useMutation({ mutationFn: () => calculateTruckSettlement(data.invoice.id, draft) })
-  const posting = useMutation({ mutationFn: () => previewTruckSettlementPosting(data.invoice.id, draft) })
+  const posting = useMutation({ mutationFn: (input: TruckSettlementInput) => previewTruckSettlementPosting(data.invoice.id, input) })
+  const save = useMutation({
+    mutationKey: invoiceKeys.truckSettlementPosting(data.invoice.id),
+    mutationFn: (input: TruckSettlementConfirmationInput) => confirmTruckSettlementPosting(data.invoice.id, input),
+    onSuccess: (receipt) => {
+      setConfirmationOpen(false)
+      queryClient.setQueryData<InvoicePanel>(invoiceKeys.panel(data.invoice.id, "truck-settlement"), (current) =>
+        current?.truckSettlement
+          ? { ...current, truckSettlement: { ...current.truckSettlement, settled: true, receipt } }
+          : current,
+      )
+      for (const queryKey of [invoiceKeys.all, clientKeys.all, supplierKeys.all, movementKeys.all, productKeys.all, orderKeys.all]) {
+        void queryClient.invalidateQueries({ queryKey })
+      }
+    },
+    onSettled: () => { submitting.current = false },
+  })
+  const settlement = data.truckSettlement
+  const receipt = save.data ?? settlement?.receipt
+  if (receipt) return <TruckSettlementPostingReceipt receipt={receipt} />
+
   const header = data.items[0]
   if (data.source !== "mysql" || Number(header?.companyId) !== 1) return <GenericSummary data={data} />
 
-  const settlement = data.truckSettlement
   const result = calculation.data
   const lines = result?.lines ?? settlement?.lines ?? []
   const branches = result?.branches ?? settlement?.branches ?? []
   const subtotal = result?.subtotal ?? lines.reduce((sum, line) => sum + line.amount, 0)
-  const busy = preview.isPending || calculation.isPending || posting.isPending
+  const busy = preview.isPending || calculation.isPending || posting.isPending || save.isPending
   const canCalculate = settlement?.active && !settlement.settled && settlement.lines.length > 0
+  const confirmation = posting.data?.confirmation
+  const canConfirm = Boolean(canCalculate && confirmation?.revision && !confirmation.reason && !busy)
   const blockedReason = settlement?.settled
     ? "La factura ya fue liquidada."
     : settlement && !settlement.active
@@ -447,11 +525,26 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
   function resetCalculations() {
     calculation.reset()
     posting.reset()
+    save.reset()
+    setConfirmationOpen(false)
   }
 
   function markUndelivered(id: number, checked: boolean) {
     resetCalculations()
     setUndeliveredBranchIds((ids) => checked ? [...ids, id] : ids.filter((selectedId) => selectedId !== id))
+  }
+
+  function confirm() {
+    const revision = confirmation?.revision
+    const input = posting.variables
+    if (!canConfirm || !revision || !input || submitting.current) return
+    let requestKey = requestKeys.current.get(revision)
+    if (!requestKey) {
+      requestKey = crypto.randomUUID()
+      requestKeys.current.set(revision, requestKey)
+    }
+    submitting.current = true
+    save.mutate({ ...input, revision, requestKey, confirmed: true })
   }
 
   return (
@@ -538,6 +631,7 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
               <div className="grid gap-1.5">
                 <Button disabled={busy || !canCalculate || preview.isError} onClick={() => {
                   posting.reset()
+                  save.reset()
                   calculation.mutate()
                 }} size="sm" type="button">
                   {calculation.isPending ? "Calculando…" : "Calcula"}
@@ -554,13 +648,36 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
       {result?.commissionIssue && <Alert><AlertDescription>{result.commissionIssue}</AlertDescription></Alert>}
       {result && (
         <div className="flex justify-end">
-          <Button disabled={busy || !canCalculate} onClick={() => posting.mutate()} size="sm" type="button" variant="outline">
+          <Button disabled={busy || !canCalculate} onClick={() => posting.mutate(draft)} size="sm" type="button" variant="outline">
             {posting.isPending ? "Cargando…" : "Revisar liquidación"}
           </Button>
         </div>
       )}
       {posting.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(posting.error)}</AlertDescription></Alert>}
       {posting.data && <TruckSettlementPostingReview preview={posting.data} />}
+      {confirmation?.reason && <Alert><AlertDescription>{confirmation.reason}</AlertDescription></Alert>}
+      {confirmation?.revision && !confirmation.reason && (
+        <div className="flex justify-end">
+          <Button disabled={!canConfirm} onClick={() => { save.reset(); setConfirmationOpen(true) }} size="sm" type="button">
+            Genera liquidación
+          </Button>
+        </div>
+      )}
+      <AlertDialog open={confirmationOpen} onOpenChange={(open) => { if (!submitting.current) setConfirmationOpen(open) }}>
+        <AlertDialogContent className="z-[10001]" overlayClassName="z-[10001]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Generar liquidación de {data.invoice.number}</AlertDialogTitle>
+            <AlertDialogDescription>Se registrarán los folios y los movimientos de inventario, cuentas por cobrar y cuentas por pagar.</AlertDialogDescription>
+          </AlertDialogHeader>
+          {save.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(save.error)}</AlertDescription></Alert>}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={save.isPending}>Volver</AlertDialogCancel>
+            <AlertDialogAction disabled={!canConfirm} onClick={confirm}>
+              {save.isPending ? "Registrando…" : save.isError ? "Reintentar" : "Confirmar liquidación"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {blockedReason && <Alert><AlertDescription>{blockedReason}</AlertDescription></Alert>}
     </div>
   )
@@ -800,6 +917,7 @@ export function InvoicePanelDialog(props: Props) {
 
 function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props) {
   const queryClient = useQueryClient()
+  const settlingTruck = useIsMutating({ mutationKey: invoiceKeys.truckSettlementPosting(invoice.id), exact: true }) > 0
   const editPieces = panel.key === "edit-pieces"
   const ticketToInvoice = panel.key === "ticket-to-invoice"
   const freshPreview = editPieces || ticketToInvoice
@@ -852,7 +970,7 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
   }
 
   function close() {
-    if (!converting.current) onOpenChange(false)
+    if (!converting.current && !settlingTruck) onOpenChange(false)
   }
 
   return (
@@ -861,7 +979,7 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
       defaultWidth={editPieces ? 370 : panel.key === "truck-settlement" ? 984 : 736}
       description={`${panel.label} de la factura ${invoice.number}`}
       keepMounted={panel.key === "truck-settlement"}
-      onOpenChange={(open) => { if (open || !converting.current) onOpenChange(open) }}
+      onOpenChange={(open) => { if (open || (!converting.current && !settlingTruck)) onOpenChange(open) }}
       title={editPieces ? "Cambio pzas" : panel.label}
       tone="sales"
     >
@@ -902,8 +1020,8 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
               onClick={confirmConversion} size="sm">{conversion.isPending ? "Convirtiendo…" : "Confirmar"}</Button>
             : simulation && !simulation.result
             ? <Button disabled={query.isFetching || query.isError || stamp.isPending} onClick={() => stamp.mutate()} size="sm">{stamp.isPending ? "Simulando…" : "Simular timbrado"}</Button>
-            : <Button onClick={close} size="sm">{simulation || conversionResult ? "Cerrar" : "OK"}</Button>}
-          {!simulation?.result && !conversionResult && <Button disabled={stamp.isPending || conversion.isPending} onClick={close} size="sm" variant="outline">Cancelar</Button>}
+            : <Button disabled={settlingTruck} onClick={close} size="sm">{simulation || conversionResult ? "Cerrar" : "OK"}</Button>}
+          {!simulation?.result && !conversionResult && <Button disabled={stamp.isPending || conversion.isPending || settlingTruck} onClick={close} size="sm" variant="outline">Cancelar</Button>}
         </footer>}
       </ErpDataDialogBody>
     </ErpDataDialog>

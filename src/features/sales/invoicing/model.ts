@@ -217,6 +217,7 @@ export type TruckSettlement = {
   branches: TruckSettlementBranch[]
   active: boolean
   settled: boolean
+  receipt?: TruckSettlementReceipt
 }
 
 export type TruckSettlementInput = { content: string; undeliveredBranchIds: number[] }
@@ -233,6 +234,7 @@ export type TruckSettlementCalculation = {
 }
 
 export type TruckSettlementPostingPreview = {
+  confirmation: { date: string; revision: string | null; reason: string | null }
   documents: Array<{
     number: string
     type: "A" | "B" | "C"
@@ -248,6 +250,30 @@ export type TruckSettlementPostingPreview = {
     code: string
     exists: boolean
     nominalAmount: number | null
+  }>
+}
+
+export type TruckSettlementConfirmationInput = TruckSettlementInput & {
+  revision: string
+  requestKey: string
+  confirmed: true
+}
+
+export type TruckSettlementReceipt = {
+  invoiceId: number
+  number: string
+  date: string
+  userId: number
+  origin: { issuedAt: string; dueAt: string | null; orderNumber: string }
+  documents: Array<{ id: number; number: string; type: "A" | "B" | "C"; warehouse: string; total: number }>
+  credits: Array<{ id: number; movement: "CA" | "CB" | "CC"; amount: number }>
+  commissions: Array<{
+    id: number
+    supplierId: number
+    code: string
+    role: "driver" | "helper" | "secondHelper"
+    movement: string
+    amount: number
   }>
 }
 

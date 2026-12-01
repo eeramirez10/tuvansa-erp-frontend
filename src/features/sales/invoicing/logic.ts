@@ -25,6 +25,7 @@ export const invoiceKeys = {
   remissionCancellation: (id: number) => [...invoiceKeys.detail(id), "cancel-remission"] as const,
   panel: (invoiceId: number, key: InvoicePanelKey) =>
     [...invoiceKeys.detail(invoiceId), "panel", key] as const,
+  truckSettlementPosting: (invoiceId: number) => [...invoiceKeys.panel(invoiceId, "truck-settlement"), "posting"] as const,
 }
 
 export const invoiceQueryOptions = (invoiceId: number) => queryOptions({
