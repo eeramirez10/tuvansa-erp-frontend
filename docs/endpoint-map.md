@@ -210,9 +210,10 @@ disponibles. Un corte que incluye partidas históricas respeta también la
 
 ## Cuentas por cobrar · Saldo y Cobrar
 
-En **Clientes → Saldo**, **Cobrar** aparece en las remisiones web FAW con
-saldo positivo. La consulta prepara un depósito total o parcial con cuenta
-bancaria, fecha, importe, referencia bancaria y concepto.
+En **Clientes → Saldo**, **Cobrar** aparece en los documentos web con saldo
+positivo que la API devuelve con `canCollect` y `remissionId`. El mismo cargo
+puede mostrarse con folio FAW o FEW. La consulta prepara un depósito total o
+parcial con cuenta bancaria, fecha, importe, referencia bancaria y concepto.
 
 | Control | Evento | Método y endpoint relativo a `/api` | Query key / archivo |
 | --- | --- | --- | --- |

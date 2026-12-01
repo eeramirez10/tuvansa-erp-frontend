@@ -74,11 +74,10 @@ export const clientCollectionQueryOptions = (clientId: number, remissionId: numb
 })
 
 export function collectionRemissionId(row: Record<string, unknown>): number | null {
-  const id = Number(row.remissionId ?? row.id)
-  const amount = Number(row.amountInBaseCurrency ?? row.amount)
-  const local = Number.isSafeInteger(id) && id >= 7_100_000_000_000 && id <= 7_100_099_999_998
-    && typeof row.number === "string" && /^FAW\d{8}$/.test(row.number)
-  return local && Number.isFinite(amount) && amount > 0 ? id : null
+  const { canCollect, remissionId, amountInBaseCurrency } = row
+  if (canCollect !== true || typeof remissionId !== "number" || !Number.isSafeInteger(remissionId) || remissionId <= 0) return null
+  return typeof amountInBaseCurrency === "number" && Number.isFinite(amountInBaseCurrency) && amountInBaseCurrency > 0
+    ? remissionId : null
 }
 
 export function clientReversibleCollection(row: Record<string, unknown> | undefined) {
