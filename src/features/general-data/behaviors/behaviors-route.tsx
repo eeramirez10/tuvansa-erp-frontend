@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { purchaseReceptionKeys } from "@/features/purchasing/purchase-receptions/logic"
 import { orderKeys } from "@/features/sales/orders/logic"
 import { Button } from "@/shared/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
@@ -12,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { AccessError } from "../users/components/directory-controls"
 import { WebAccessGate } from "../users/components/web-access-gate"
 import { behaviorOptions } from "./logic"
-import { behaviorModuleLabel, behaviorModules, behaviorWindowId, type WebBehaviorSetting } from "./model"
+import { behaviorModuleLabel, behaviorModules, behaviorWindowId, type WebBehaviorPosition, type WebBehaviorSetting } from "./model"
 import { saveWebBehavior } from "./services/behaviors-service"
 
 const pilotChoices = [
@@ -24,7 +23,7 @@ const pilotChoices = [
 const behaviorStatus = (enabled: boolean | null) => enabled === null ? "Sin dato" : enabled ? "Activo" : "Inactivo"
 type PilotChoice = typeof pilotChoices[number]["value"]
 
-function BehaviorSetting({ position, setting }: { position: 5 | 109; setting: WebBehaviorSetting }) {
+function BehaviorSetting({ position, setting }: { position: WebBehaviorPosition; setting: WebBehaviorSetting }) {
   const queryClient = useQueryClient()
   const current = setting.override === null ? "native" : setting.override ? "on" : "off"
   const [draft, setDraft] = useState<{ revision: number; value: PilotChoice }>()
@@ -35,9 +34,7 @@ function BehaviorSetting({ position, setting }: { position: 5 | 109; setting: We
       setDraft(undefined)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["general-data", "behaviors"] }),
-        queryClient.invalidateQueries({
-          queryKey: position === 5 ? [...orderKeys.all, "capture"] : [...purchaseReceptionKeys.all, "create"],
-        }),
+        ...(position === 5 ? [queryClient.invalidateQueries({ queryKey: [...orderKeys.all, "capture"] })] : []),
       ])
     },
   })
@@ -48,7 +45,7 @@ function BehaviorSetting({ position, setting }: { position: 5 | 109; setting: We
     {setting.canEdit && <div className="flex flex-wrap items-center gap-1">
       <Select items={pilotChoices} value={value} disabled={save.isPending}
         onValueChange={next => { if (next !== null) { setDraft({ revision: setting.revision, value: next }); save.reset() } }}>
-        <SelectTrigger aria-label={position === 5 ? "Comportamiento 5 para Ventas web" : "Comportamiento 109 para Recepciones web"} size="sm"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={`Comportamiento ${position} para ${position === 5 ? "Ventas" : "Recepciones"} web`} size="sm"><SelectValue /></SelectTrigger>
         <SelectContent>{pilotChoices.map(choice => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}</SelectContent>
       </Select>
       <Button size="sm" disabled={value === current || save.isPending}
@@ -70,6 +67,11 @@ function BehaviorsWindow() {
   const checking = query.isPending || query.fetchStatus !== "idle"
   const pendingModules = query.data?.pendingModules ?? []
   const pendingCoverage = module ? pendingModules.filter(item => item === module) : pendingModules
+  const settings: Record<WebBehaviorPosition, WebBehaviorSetting | undefined> = {
+    5: query.data?.pilot,
+    68: query.data?.receiveConfirmedPurchaseOrder,
+    109: query.data?.purchaseOrderRetention,
+  }
 
   return (
     <ErpDataDialog title="Comportamientos" description="Consulta de la configuración de México" windowId={behaviorWindowId}
@@ -96,20 +98,21 @@ function BehaviorsWindow() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {query.data.items.map(({ position, label, modules, enabled }) => (
-                  <TableRow key={position}>
-                    <TableCell className="min-w-36 whitespace-normal">{label}</TableCell>
-                    <TableCell className="whitespace-normal">
-                      {modules.length ? modules.map(behaviorModuleLabel).join(", ") : "Solo en Todos"}
-                    </TableCell>
-                    <TableCell>
-                      {position === 5 && query.data.pilot ? <BehaviorSetting position={5} setting={query.data.pilot} />
-                        : position === 109 && query.data.purchaseOrderRetention
-                          ? <BehaviorSetting position={109} setting={query.data.purchaseOrderRetention} />
-                          : behaviorStatus(enabled)}
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {query.data.items.map(({ position, label, modules, enabled }) => {
+                  const editable = position === 5 || position === 68 || position === 109
+                  const setting = editable ? settings[position] : undefined
+                  return (
+                    <TableRow key={position}>
+                      <TableCell className="min-w-36 whitespace-normal">{label}</TableCell>
+                      <TableCell className="whitespace-normal">
+                        {modules.length ? modules.map(behaviorModuleLabel).join(", ") : "Solo en Todos"}
+                      </TableCell>
+                      <TableCell>
+                        {editable && setting ? <BehaviorSetting position={position} setting={setting} /> : behaviorStatus(enabled)}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
               </TableBody>
             </Table>
           )}
