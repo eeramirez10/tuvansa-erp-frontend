@@ -274,6 +274,7 @@ export type TruckSettlementReceipt = {
     role: "driver" | "helper" | "secondHelper"
     movement: string
     amount: number
+    createdSupplier?: boolean
   }>
 }
 

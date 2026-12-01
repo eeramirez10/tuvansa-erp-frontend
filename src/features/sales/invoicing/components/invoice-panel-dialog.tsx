@@ -372,6 +372,17 @@ function GenericSummary({ data }: { data: InvoicePanel }) {
 const payeeRoles = { driver: "Chofer", helper: "Ayudante", secondHelper: "Segundo ayudante" }
 
 function TruckSettlementPostingReview({ preview }: { preview: TruckSettlementPostingPreview }) {
+  const canConfirm = Boolean(preview.confirmation?.revision && !preview.confirmation.reason)
+  const payeeRows = preview.payees.map((payee) => {
+    let status = "Falta el código"
+    if (payee.code.trim()) status = payee.exists ? "Registrado" : canConfirm ? "Alta al confirmar" : "Pendiente de alta"
+    return {
+      role: payeeRoles[payee.role],
+      code: payee.code,
+      status,
+      amount: payee.nominalAmount === null ? "—" : number(payee.nominalAmount),
+    }
+  })
   return (
     <section className="grid min-w-0 gap-2" aria-label="Vista previa de liquidación">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -416,12 +427,7 @@ function TruckSettlementPostingReview({ preview }: { preview: TruckSettlementPos
           <DataTable columns={[
             { label: "Rol", key: "role" }, { label: "Código proveedor", key: "code" },
             { label: "Proveedor", key: "status" }, { label: "Comisión nominal", key: "amount", numeric: true },
-          ]} height="max-h-28" minWidth="min-w-full" rows={preview.payees.map((payee) => ({
-            role: payeeRoles[payee.role],
-            code: payee.code,
-            status: payee.exists ? "Registrado" : payee.code ? "No encontrado" : "Sin asignar",
-            amount: payee.nominalAmount === null ? "—" : number(payee.nominalAmount),
-          }))} />
+          ]} height="max-h-28" minWidth="min-w-full" rows={payeeRows} />
         </CardContent>
       </Card>
     </section>
@@ -430,6 +436,7 @@ function TruckSettlementPostingReview({ preview }: { preview: TruckSettlementPos
 
 function TruckSettlementPostingReceipt({ receipt }: { receipt: TruckSettlementReceipt }) {
   const amountColumn = { label: "Importe (MXN)", key: "amount", numeric: true, format: number }
+  const includesSupplierCreation = receipt.commissions.some(({ createdSupplier }) => createdSupplier)
   return (
     <section className="grid min-w-0 gap-2" aria-label="Comprobante de liquidación">
       <Alert role="status">
@@ -458,8 +465,11 @@ function TruckSettlementPostingReceipt({ receipt }: { receipt: TruckSettlementRe
           <DataTable columns={[
             { label: "Beneficiario", key: "role" }, { label: "Proveedor", key: "code" },
             { label: "Movimiento", key: "movement" }, amountColumn,
+            ...(includesSupplierCreation ? [{ label: "Alta de proveedor", key: "supplierRegistration" }] : []),
           ]} height="max-h-32" minWidth="min-w-full"
-            rows={receipt.commissions.map((entry) => ({ ...entry, role: payeeRoles[entry.role] }))} />
+            rows={receipt.commissions.map((entry) => ({
+              ...entry, role: payeeRoles[entry.role], supplierRegistration: entry.createdSupplier ? "Alta automática" : "",
+            }))} />
         </CardContent>
       </Card>
     </section>
@@ -514,6 +524,8 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
   const canCalculate = settlement?.active && !settlement.settled && settlement.lines.length > 0
   const confirmation = posting.data?.confirmation
   const canConfirm = Boolean(canCalculate && confirmation?.revision && !confirmation.reason && !busy)
+  const suppliersToCreate = [...new Set(posting.data?.payees
+    .filter(({ code, exists }) => code.trim() && !exists).map(({ code }) => code))]
   const blockedReason = settlement?.settled
     ? "La factura ya fue liquidada."
     : settlement && !settlement.active
@@ -667,7 +679,10 @@ function TruckSettlement({ data }: { data: InvoicePanel }) {
         <AlertDialogContent className="z-[10001]" overlayClassName="z-[10001]">
           <AlertDialogHeader>
             <AlertDialogTitle>Generar liquidación de {data.invoice.number}</AlertDialogTitle>
-            <AlertDialogDescription>Se registrarán los folios y los movimientos de inventario, cuentas por cobrar y cuentas por pagar.</AlertDialogDescription>
+            <AlertDialogDescription>
+              Se registrarán los folios y los movimientos de inventario, cuentas por cobrar y cuentas por pagar.
+              {suppliersToCreate.length > 0 && ` El registro incluirá el alta de ${suppliersToCreate.join(", ")} en el catálogo de proveedores.`}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           {save.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(save.error)}</AlertDescription></Alert>}
           <AlertDialogFooter>

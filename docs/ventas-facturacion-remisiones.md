@@ -42,10 +42,13 @@ Después de **Calcula**, **Revisar liquidación** abre una vista previa con los
 folios A/B/C, sus almacenes y partidas, y la comisión nominal por proveedor.
 La revisión muestra la fecha, los folios existentes, los datos de catálogo
 pendientes y el motivo que devuelve la API si el folio requiere atención.
+Identifica los códigos de proveedor que se darán de alta al confirmar y
+los beneficiarios a los que les falta un código.
 Si cambias el archivo o las sucursales, vuelve a calcular antes de revisar.
 
 Cuando la revisión habilite **Genera liquidación**, usa **Confirmar
 liquidación** para registrar los movimientos. Si falla el envío, **Reintentar**
 usa la misma clave mientras la revisión sea la misma. El comprobante muestra
 los folios generados y los importes con signo de cuentas por cobrar y por
-pagar. Puedes volver a abrirlo desde **Liquidación camión**.
+pagar, e identifica los proveedores creados en esa operación. Puedes
+volver a abrirlo desde **Liquidación camión**.
