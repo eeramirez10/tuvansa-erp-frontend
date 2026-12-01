@@ -49,6 +49,7 @@ export type InventoryMovement = {
 export type InventoryMovementPrint = {
   format: "QTUVANSA007" | "QTUVANSA002"
   type: "EI" | "SI" | "TR"
+  title?: string
   document: string
   date: string
   reference: string
@@ -61,6 +62,7 @@ export type InventoryMovementPrint = {
   lines: Array<{
     id: number
     productCode: string
+    printedCode?: string
     description: string
     warehouse?: string
     quantity: number
