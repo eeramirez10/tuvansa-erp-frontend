@@ -27,6 +27,7 @@ export type PurchaseReceptionCreatePreview = {
   defaults: { receivedAt: string; warehouse: string }
   warehouses: Array<{ code: string; name: string }>
   lines: PurchaseReceptionCreateLine[]
+  confirmationRequired: boolean
   canRetireCompletedOrder: boolean
   pedimentoAvailable?: boolean
 }

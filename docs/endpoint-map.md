@@ -20,7 +20,7 @@ regresa a `/ingresar`.
 | --- | --- |
 | Pedidos → Alta → Multicía del documento | `GET /sales/orders/capture/options?companyId=:id` devuelve el tipo y almacén de la multicía. La consulta de producto y `POST /sales/orders/capture` usan el mismo `companyId` y tipo. |
 | Órdenes de compra → Alta → Tipo de movimiento | `GET /purchasing/purchase-orders/create?companyId=:id&movementType=:clave` devuelve los tipos elegibles y sus valores de captura. Proveedores y `POST /purchasing/purchase-orders` reciben la misma selección. |
-| Órdenes de compra o Recepciones → Nueva recepción | `GET /purchasing/purchase-receptions/create?orderNumber=:folio` muestra multicía, tipo, almacén y partidas pendientes de la orden. Desde la ficha de la orden se carga su folio al abrir. El `POST /purchasing/purchase-receptions` revalida el vínculo y guarda la recepción. |
+| Órdenes de compra o Recepciones → Nueva recepción | `GET /purchasing/purchase-receptions/create?orderNumber=:folio` muestra multicía, tipo, almacén y partidas elegibles según el 68. Desde la ficha de la orden se carga su folio al abrir. El `POST /purchasing/purchase-receptions` revalida la captura y guarda la recepción. |
 
 Para México, `GET /session` devuelve `captureMexicoPurchaseOrders` y `captureMexicoPurchaseReceptions`. Habilitan los controles de alta según los permisos efectivos del grupo. Los endpoints de preparación y guardado vuelven a comprobar el acceso en cada llamada.
 
@@ -56,7 +56,7 @@ usan la navegación y preferencias del frontend.
 fichas. **Cancelar** restaura la ficha anterior. **OK** abre y vuelve a
 consultar el tipo guardado. Los tipos compartidos pueden duplicarse a México.
 
-**Comportamientos** muestra la configuración verificada de México. Un administrador con acceso a la pantalla puede guardar el comportamiento 5 mediante `PATCH /general-data/behaviors/5` y el 109 mediante `PATCH /general-data/behaviors/109`. Ambos reciben `revision` y `override`. La opción **Usar valor de OMNIS** envía `null`.
+**Comportamientos** muestra la configuración verificada de México. Un administrador con acceso a la pantalla puede guardar el 5, 68 o 109 mediante `PATCH /general-data/behaviors/:position`, con `revision` y `override`. El control del 68 aparece en **O.C.** y **Todos**. La opción **Usar valor de OMNIS** envía `null`.
 **Todos** muestra las 121 posiciones en orden. Cada módulo conserva su
 selección en la URL.
 Las opciones sin filtro de módulo acreditado muestran **Solo en Todos**.
@@ -718,7 +718,7 @@ saldo contable conciliado ni se sustituye un costo faltante por el actual.
 
 Si el 69 de OMNIS y el 109 efectivo están inactivos, **Nueva recepción** permite conservar o dar de baja la orden cuando se termina de surtir. Al confirmar **Dar de baja**, el `POST /purchasing/purchase-receptions` envía `retireCompletedOrder: true`. El guardado actualiza la lista de órdenes y conserva el folio vinculado en la recepción.
 
-La ruta web es `/recepciones/:purchaseReceptionId`. **Nueva recepción** abre el borrador por folio de una orden confirmada. **OK** registra las cantidades seleccionadas y navega a la ficha guardada. **Cancelar** descarta el borrador.
+La ruta web es `/recepciones/:purchaseReceptionId`. **Nueva recepción** abre el borrador por folio de una orden. El 68 activo muestra las partidas confirmadas y sugiere su cantidad en la unidad de captura. El 68 inactivo sugiere el pendiente. Si el 68 o la confirmación cambian durante la captura, vuelve a cargar la orden para guardar. **OK** registra las cantidades seleccionadas y navega a la ficha guardada. **Cancelar** descarta el borrador.
 
 **Clasificar** usa GET y PATCH en `/purchasing/purchase-receptions/:id/actions/classifications`.
 El GET trae los valores, rótulos, catálogos y revisión de los nueve clasificadores.

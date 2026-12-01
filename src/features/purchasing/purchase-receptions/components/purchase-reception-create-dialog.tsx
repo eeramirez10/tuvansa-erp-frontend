@@ -17,7 +17,7 @@ import {
   type PurchaseReceptionCreateInput,
   type PurchaseReceptionCreatePreview,
 } from "@/features/purchasing/purchase-receptions/services/purchase-reception-create-service"
-import { getApiErrorMessage } from "@/shared/api/api-error"
+import { apiErrorCode, getApiErrorMessage } from "@/shared/api/api-error"
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -43,6 +43,7 @@ const normalizeFolio = (value: string) => value.trim().toUpperCase()
 const moneyPattern = /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/
 const maximumIncrementables = 999999999999.99
 const roundQuantity = (value: number) => Number(value.toFixed(3))
+const staleDraftErrors = new Set(["PURCHASE_RECEPTION_ORDER_CHANGED", "PURCHASE_ORDER_EDIT_STALE", "BEHAVIOR_REVISION_CONFLICT"])
 
 function completesOrder(preview: PurchaseReceptionCreatePreview, input: CreateDraftInput) {
   const received = new Map(input.lines.map(({ orderLineId, quantity }) => [orderLineId, quantity]))
@@ -112,9 +113,10 @@ function draftSchema(preview: PurchaseReceptionCreatePreview) {
   })
 }
 
-function PurchaseReceptionCreateDraft({ preview, saving, onSubmit, onClose }: {
+function PurchaseReceptionCreateDraft({ preview, saving, stale, onSubmit, onClose }: {
   preview: PurchaseReceptionCreatePreview
   saving: boolean
+  stale: boolean
   onSubmit: (input: CreateDraftInput) => void
   onClose: () => void
 }) {
@@ -304,7 +306,7 @@ function PurchaseReceptionCreateDraft({ preview, saving, onSubmit, onClose }: {
         {errors.root?.message && <p className="text-destructive" role="alert">{errors.root.message}</p>}
       </fieldset>
       <footer className="flex flex-wrap justify-end gap-1.5">
-        <Button disabled={saving || selectedCount === 0} size="sm" type="submit">
+        <Button disabled={saving || stale || selectedCount === 0} size="sm" type="submit">
           {saving && <Spinner />}
           OK
         </Button>
@@ -324,12 +326,13 @@ export function PurchaseReceptionCreateDialog({ initialOrderNumber = "", onClose
   const requestKeys = useRef(new Map<string, string>())
   const normalizedFolio = normalizeFolio(folio)
   const lookup = useQuery({
-    queryKey: [...purchaseReceptionKeys.all, "create", submittedFolio],
+    queryKey: [...purchaseReceptionKeys.all, "create", submittedFolio, folioId],
     queryFn: ({ signal }) => getPurchaseReceptionCreatePreview(submittedFolio, signal),
     enabled: submittedFolio !== "",
     gcTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     retry: false,
   })
   const matchesLookup = submittedFolio !== "" && normalizedFolio === submittedFolio
@@ -349,6 +352,8 @@ export function PurchaseReceptionCreateDialog({ initialOrderNumber = "", onClose
     },
     onSettled: () => { inFlight.current = false },
   })
+  const errorCode = apiErrorCode(save.error)
+  const stale = errorCode !== undefined && staleDraftErrors.has(errorCode)
 
   function dismiss() {
     if (!inFlight.current) onClose()
@@ -362,7 +367,7 @@ export function PurchaseReceptionCreateDialog({ initialOrderNumber = "", onClose
   }
 
   function submit(input: CreateDraftInput) {
-    if (inFlight.current || !preview?.canWrite) return
+    if (inFlight.current || stale || !preview?.canWrite) return
     if (preview.canRetireCompletedOrder && completesOrder(preview, input)) {
       setPendingCompletion(input)
       return
@@ -406,7 +411,7 @@ export function PurchaseReceptionCreateDialog({ initialOrderNumber = "", onClose
               disabled={save.isPending}
               id={folioId}
               maxLength={15}
-              onChange={(event) => { setFolio(event.target.value); save.reset() }}
+              onChange={(event) => setFolio(event.target.value)}
               value={folio}
             />
           </label>
@@ -424,6 +429,7 @@ export function PurchaseReceptionCreateDialog({ initialOrderNumber = "", onClose
         {preview && <p>Proveedor: {preview.supplier.code} · {preview.supplier.name}</p>}
         {preview?.movementType && <p>Tipo de movimiento {preview.movementType} · Multicía {preview.companyId}</p>}
         {preview && !preview.canWrite && <p className="text-destructive" role="status">{preview.reason ?? "La orden no está disponible para recibir."}</p>}
+        {preview?.canWrite && preview.confirmationRequired && <p role="status">Confirma en la orden de compra las demás partidas pendientes para poder recibirlas.</p>}
         {save.isError && <p className="text-destructive" role="alert">{getApiErrorMessage(save.error)}</p>}
         {preview?.canWrite ? (
           <PurchaseReceptionCreateDraft
@@ -432,6 +438,7 @@ export function PurchaseReceptionCreateDialog({ initialOrderNumber = "", onClose
             onSubmit={submit}
             preview={preview}
             saving={save.isPending}
+            stale={stale}
           />
         ) : (
           <footer className="flex justify-end">
