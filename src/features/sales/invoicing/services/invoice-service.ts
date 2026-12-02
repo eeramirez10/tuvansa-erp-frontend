@@ -12,6 +12,7 @@ import type {
   RemissionCancellation,
   RemissionCancellationInput,
   RemissionCancellationPreview,
+  SandboxInvoiceStamp,
   StampingSimulation,
   TicketConversionInput,
   TicketConversionResult,
@@ -143,6 +144,18 @@ export async function simulateInvoiceStamping(invoiceId: number) {
     {},
   )
   return response.data.data
+}
+
+const sandboxSealPath = (id: number) => `/sales/invoices/${id}/actions/seal/facturama`
+
+export async function sealInvoiceInSandbox(invoiceId: number) {
+  const response = await apiClient.post<ItemResponse<SandboxInvoiceStamp>>(sandboxSealPath(invoiceId), {})
+  return response.data.data
+}
+
+export async function getSandboxStampedXml(invoiceId: number) {
+  const response = await apiClient.get<Blob>(sandboxSealPath(invoiceId) + "/xml", { responseType: "blob" })
+  return response.data
 }
 
 export async function convertTicketToInvoice(invoiceId: number, input: TicketConversionInput) {

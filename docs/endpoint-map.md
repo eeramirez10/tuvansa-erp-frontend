@@ -479,6 +479,9 @@ Fuera del piloto, la captura guarda una cotización y permite convertirla con Co
 | Clientes / Saldo o Movimientos | Consultar el cliente | GET `/accounts-receivable/clients/:id/balance` o `/movements` | Incluye el cargo FA en el saldo del cliente |
 | Facturación / Sellar | Abrir la ventana de una remisión web en pruebas | GET `/sales/invoices/:id/actions/seal` | Muestra el importe y la referencia de simulación si existe |
 | Sellar / Simular timbrado | Ejecutar la prueba | POST `/sales/invoices/:id/actions/seal/simulation` | Muestra fecha y referencia `SIM-FE-…` con la leyenda **Sin validez fiscal** |
+| Sellar / Timbrar en sandbox | Emitir el CFDI de demostración de una FEW elegible | POST `/sales/invoices/:id/actions/seal/facturama` | Muestra el resultado, ID de Facturama y UUID de prueba |
+| Sellar / Consultar y reintentar | Resolver un envío incierto | POST en la misma ruta | La API consulta Facturama con el folio guardado |
+| Sellar / Descargar XML | Descargar el XML de la FEW timbrada en el sandbox | GET `/sales/invoices/:id/actions/seal/facturama/xml` | Descarga `FEW…-sandbox.xml` |
 | Sellar / Cancelar | Cerrar antes de simular | Ninguno | Descarta la ventana |
 
 El detalle habilita la cancelación de una FA histórica con

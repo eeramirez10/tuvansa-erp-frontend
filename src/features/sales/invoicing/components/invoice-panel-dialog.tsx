@@ -14,16 +14,18 @@ import { movementKeys } from "@/features/inventories/movements/logic"
 import { productKeys } from "@/features/inventories/products/logic"
 import { invoiceKeys, invoicePanelQueryOptions, isLocalRemission } from "@/features/sales/invoicing/logic"
 import type {
-  Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, StampingSimulation, TicketConversion,
+  Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, SandboxInvoiceStamp, StampingSimulation, TicketConversion,
   TicketConversionInput, TicketConversionResult, TruckSettlementConfirmationInput, TruckSettlementInput,
   TruckSettlementPostingPreview, TruckSettlementReceipt,
 } from "@/features/sales/invoicing/model"
 import {
   calculateTruckSettlement, confirmInvoiceTransfer, confirmTruckSettlementPosting, convertTicketToInvoice,
-  editInvoiceLinePieces, getInvoiceTransferPreview, previewTruckReturns, previewTruckSettlementPosting, simulateInvoiceStamping,
+  editInvoiceLinePieces, getInvoiceTransferPreview, getSandboxStampedXml, previewTruckReturns, previewTruckSettlementPosting,
+  sealInvoiceInSandbox, simulateInvoiceStamping,
 } from "@/features/sales/invoicing/services/invoice-service"
 import { orderKeys } from "@/features/sales/orders/logic"
 import { getApiErrorMessage } from "@/shared/api/api-error"
+import { downloadFile } from "@/shared/utils/download-file"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -930,15 +932,49 @@ export function InvoicePanelDialog(props: Props) {
   return <InvoiceReadPanelDialog {...props} />
 }
 
+const sandboxStatus: Record<SandboxInvoiceStamp["state"], string> = {
+  ready: "Listo para timbrar",
+  blocked: "Datos pendientes",
+  sending: "Timbrado en curso",
+  uncertain: "Pendiente de confirmar",
+  rejected: "Rechazado por Facturama",
+  stamped: "Timbrado de prueba",
+}
+
+function SandboxSeal({ invoice, stamp }: { invoice: Invoice; stamp: SandboxInvoiceStamp }) {
+  const download = useMutation({
+    mutationFn: () => getSandboxStampedXml(invoice.id),
+    onSuccess: (xml) => downloadFile(xml, `${invoice.number}-sandbox.xml`),
+  })
+  return <div className="grid gap-2">
+    <Alert variant={stamp.state === "rejected" ? "destructive" : "default"} role="status">
+      <AlertTitle>{sandboxStatus[stamp.state]}</AlertTitle>
+      <AlertDescription>{stamp.reason ?? "Facturama sandbox · Sin validez fiscal"}</AlertDescription>
+    </Alert>
+    <div className="grid grid-cols-2 gap-1.5">
+      <Field label="Factura" value={invoice.number} />
+      <Field label="Total en pesos" value={number(invoice.totals.total)} />
+      {stamp.issuedAt && <Field label="Fecha de solicitud" value={stamp.issuedAt.replace("T", " ")} />}
+      {stamp.providerId && <Field label="ID de Facturama" value={stamp.providerId} />}
+      {stamp.uuid && <Field className="col-span-2" label="UUID de prueba" value={stamp.uuid} />}
+    </div>
+    {stamp.state === "stamped" && <div className="flex items-center gap-2">
+      <Button size="sm" variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>Descargar XML</Button>
+      {download.isError && <span role="alert">No se pudo descargar el XML de prueba.</span>}
+    </div>}
+  </div>
+}
+
 function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props) {
   const queryClient = useQueryClient()
   const settlingTruck = useIsMutating({ mutationKey: invoiceKeys.truckSettlementPosting(invoice.id), exact: true }) > 0
   const editPieces = panel.key === "edit-pieces"
   const ticketToInvoice = panel.key === "ticket-to-invoice"
-  const freshPreview = editPieces || ticketToInvoice
+  const freshPreview = editPieces || ticketToInvoice || panel.key === "seal"
   const query = useQuery({
     ...invoicePanelQueryOptions(invoice.id, panel.key),
     ...(freshPreview ? { refetchOnMount: "always" as const, refetchOnWindowFocus: false } : {}),
+    refetchInterval: (entry) => entry.state.data?.sandboxStamping?.state === "sending" ? 2000 : false,
   })
   const stamp = useMutation({
     mutationFn: () => simulateInvoiceStamping(invoice.id),
@@ -947,6 +983,16 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
         current ? { ...current, stampingSimulation: { result }, readOnly: true } : current,
       )
     },
+  })
+  const sandbox = panel.key === "seal" ? query.data?.sandboxStamping : undefined
+  const seal = useMutation({
+    mutationFn: () => sealInvoiceInSandbox(invoice.id),
+    onSuccess: (result) => {
+      queryClient.setQueryData<InvoicePanel>(invoiceKeys.panel(invoice.id, "seal"), (current) =>
+        current ? { ...current, sandboxStamping: result, readOnly: !result.canSubmit } : current,
+      )
+    },
+    onError: () => { void query.refetch() },
   })
   const conversionRequest = useRef<{ version: string; key: string } | null>(null)
   const converting = useRef(false)
@@ -1010,6 +1056,8 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
         )}
         {pieceLine && query.data
           ? <EditPieces invoiceId={invoice.id} item={pieceLine} onClose={() => onOpenChange(false)} readOnly={query.data.readOnly !== false} reason={query.data.reason} />
+          : sandbox && !loading
+          ? <SandboxSeal invoice={invoice} stamp={sandbox} />
           : simulation
           ? <SealSimulation invoice={invoice} result={simulation.result} />
           : ticket && (!loading || conversionResult)
@@ -1029,14 +1077,22 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
             <AlertDescription>{getApiErrorMessage(stamp.error)}</AlertDescription>
           </Alert>
         )}
+        {seal.isError && sandbox?.state !== "stamped" && (
+          <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(seal.error)}</AlertDescription></Alert>
+        )}
         {!pieceLine && <footer className="flex justify-end gap-1">
           {ticket && !conversionResult
             ? <Button disabled={loading || !conversionAvailable || query.isFetching || query.isError || conversion.isPending}
               onClick={confirmConversion} size="sm">{conversion.isPending ? "Convirtiendo…" : "Confirmar"}</Button>
+            : sandbox?.canSubmit
+            ? <Button disabled={loading || query.isFetching || query.isError || seal.isPending} onClick={() => seal.mutate()} size="sm">
+              {seal.isPending ? "Timbrando…" : sandbox.state === "uncertain" ? "Consultar y reintentar" : "Timbrar en sandbox"}
+            </Button>
             : simulation && !simulation.result
             ? <Button disabled={query.isFetching || query.isError || stamp.isPending} onClick={() => stamp.mutate()} size="sm">{stamp.isPending ? "Simulando…" : "Simular timbrado"}</Button>
-            : <Button disabled={settlingTruck} onClick={close} size="sm">{simulation || conversionResult ? "Cerrar" : "OK"}</Button>}
-          {!simulation?.result && !conversionResult && <Button disabled={stamp.isPending || conversion.isPending || settlingTruck} onClick={close} size="sm" variant="outline">Cancelar</Button>}
+            : <Button disabled={settlingTruck} onClick={close} size="sm">{sandbox || simulation || conversionResult ? "Cerrar" : "OK"}</Button>}
+          {(sandbox ? sandbox.canSubmit : !simulation?.result && !conversionResult) &&
+            <Button disabled={seal.isPending || stamp.isPending || conversion.isPending || settlingTruck} onClick={close} size="sm" variant="outline">Cancelar</Button>}
         </footer>}
       </ErpDataDialogBody>
     </ErpDataDialog>

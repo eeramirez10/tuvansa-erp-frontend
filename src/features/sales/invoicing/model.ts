@@ -174,6 +174,15 @@ export type StampingSimulation = {
   simulatedAt: string
 }
 
+export type SandboxInvoiceStamp = {
+  state: "ready" | "blocked" | "sending" | "uncertain" | "rejected" | "stamped"
+  canSubmit: boolean
+  reason: string | null
+  providerId: string | null
+  uuid: string | null
+  issuedAt: string | null
+}
+
 export type TicketConversionResult = {
   invoiceId: number
   sourceNumber: string
@@ -290,6 +299,7 @@ export type InvoicePanel = {
   readOnly?: boolean
   reason?: string
   stampingSimulation?: { result: StampingSimulation | null }
+  sandboxStamping?: SandboxInvoiceStamp
   ticketConversion?: TicketConversion
   truckSettlement?: TruckSettlement
 }
