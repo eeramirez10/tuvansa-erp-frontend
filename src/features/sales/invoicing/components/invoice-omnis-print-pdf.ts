@@ -3,7 +3,7 @@ import fonts from "pdfmake/build/vfs_fonts"
 import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces"
 
 import { sandboxInvoicePrintFormat } from "@/features/sales/invoicing/constants"
-import type { Invoice } from "@/features/sales/invoicing/model"
+import type { Invoice, InvoicePrintCompany } from "@/features/sales/invoicing/model"
 import logo from "./tuvansa-invoice-logo.jpg?inline"
 
 pdfMake.addVirtualFileSystem(fonts)
@@ -114,7 +114,7 @@ function seal(label: string, value: string): Content {
   return { stack: [{ text: label }, { text: value, fontSize: 6, wordBreak: "break-all", margin: [14, 0, 4, 2] }] }
 }
 
-export async function createOmnisInvoicePdf(xml: Blob, invoice: Invoice, uuid: string, words: string) {
+export async function createOmnisInvoicePdf(xml: Blob, invoice: Invoice, uuid: string, words: string, company?: InvoicePrintCompany) {
   const { root, issuer, receiver, stamp, items, taxes } = readFiscalXml(new Uint8Array(await xml.arrayBuffer()), invoice, uuid)
   const total = attr(root, "Total")
   const currency = attr(root, "Moneda")
@@ -133,14 +133,18 @@ export async function createOmnisInvoicePdf(xml: Blob, invoice: Invoice, uuid: s
 
   const definition: TDocumentDefinitions = {
     pageSize: "LETTER",
-    pageMargins: [left, 101, right, 21],
+    pageMargins: [left, company ? 124 : 101, right, 21],
     defaultStyle: { font: "Roboto", fontSize: 6.8, lineHeight: 1.08 },
     info: { title: invoice.number + " · " + sandboxInvoicePrintFormat + " · Sandbox" },
     header: page => ({
       margin: [left, 8, right, 0],
       columnGap: 6,
       columns: [
-        { image: logo, width: 122, height: 56, margin: [0, 1, 0, 0] },
+        { width: 122, stack: [
+          { image: logo, width: 122, height: 56, margin: [0, 1, 0, 3] },
+          ...(company?.name ? [{ text: company.name, bold: true, fontSize: 7.5 }] : []),
+          ...(company?.addressLines ?? []).map(text => ({ text, fontSize: 6.6 })),
+        ] },
         { width: "*", stack: [
           { text: "ESTE DOCUMENTO ES UNA REPRESENTACIÓN IMPRESA DE UN CFDI" },
           { text: "CFDI versión 4.0    Tipo de comprobante: " + attr(root, "TipoDeComprobante") + " - INGRESO" },

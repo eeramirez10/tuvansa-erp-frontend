@@ -287,6 +287,11 @@ export type TruckSettlementReceipt = {
   }>
 }
 
+export type InvoicePrintCompany = {
+  name: string
+  addressLines: string[]
+}
+
 export type InvoicePanel = {
   invoice: { id: number; number: string }
   key: InvoicePanelKey
@@ -300,6 +305,7 @@ export type InvoicePanel = {
   reason?: string
   stampingSimulation?: { result: StampingSimulation | null }
   sandboxStamping?: SandboxInvoiceStamp
+  printCompany?: InvoicePrintCompany
   ticketConversion?: TicketConversion
   truckSettlement?: TruckSettlement
 }

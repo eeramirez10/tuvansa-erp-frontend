@@ -38,8 +38,9 @@ el resultado del sandbox y el campo **CFD** conserva el código del documento.
 
 **Imprimir** compone el PDF de la FEW timbrada en sandbox con la distribución
 de **QCFDG88_33** de Omnis. El documento usa el logotipo de Tuvansa, QR,
-emisor, receptor, conceptos, totales y sellos. Los datos fiscales proceden
-del XML archivado. La leyenda **Sin validez fiscal** también se imprime.
+emisor, receptor, conceptos, totales y sellos. El encabezado muestra el
+nombre y domicilio de **Datos de la empresa** para México. El emisor fiscal
+se lee del XML archivado. La leyenda **Sin validez fiscal** también se imprime.
 Usa la barra del visor para imprimir o **Descargar PDF** para guardar el archivo.
 
 ## Liquidación camión

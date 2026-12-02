@@ -19,7 +19,9 @@ export function InvoiceSandboxPrintDialog({ invoice, onOpenChange }: {
   const words = print.data?.summary?.amountInWords
   const printable = print.data?.available && print.data.summary?.format === sandboxInvoicePrintFormat
     && sandbox?.state === "stamped" && typeof words === "string" && Boolean(sandbox.uuid)
-  const pdf = useQuery(sandboxInvoicePdfQueryOptions(invoice, printable ? sandbox?.uuid ?? "" : "", typeof words === "string" ? words : ""))
+  const pdf = useQuery(sandboxInvoicePdfQueryOptions(
+    invoice, printable ? sandbox?.uuid ?? "" : "", typeof words === "string" ? words : "", print.data?.printCompany,
+  ))
   const blob = printable ? pdf.data : undefined
   const pending = print.isPending || (printable && pdf.isPending)
   const failed = print.isLoadingError || (printable && pdf.isLoadingError)
