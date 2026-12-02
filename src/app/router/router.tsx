@@ -6,6 +6,7 @@ import { RouteLoadingFallback } from "@/app/router/route-loading-fallback"
 import { paths } from "@/app/router/paths"
 import { requireCompanyContext } from "@/features/startup/multicia/company-context-middleware"
 import { requireWebSession } from "@/features/general-data/users/require-web-session"
+import { catalogLinks } from "@/features/general-data/catalogs/model"
 
 export const router = createBrowserRouter([
   {
@@ -49,7 +50,7 @@ export const router = createBrowserRouter([
         path: `${paths.movementTypes.slice(1)}/:movementId?`,
         lazy: () => import("@/features/general-data/movement-types/movement-types-route"),
       },
-      ...[paths.measurementUnits, paths.parameters, paths.families, paths.warehouses].map(path => ({
+      ...Object.values(catalogLinks).map(({ path }) => ({
         path: `${path.slice(1)}/:catalogId?`,
         lazy: () => import("@/features/general-data/catalogs/catalog-route"),
       })),

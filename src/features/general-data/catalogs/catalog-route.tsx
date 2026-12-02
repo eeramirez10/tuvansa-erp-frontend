@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
-import { useMatch, useNavigate, useParams, useSearchParams } from "react-router"
+import { matchPath, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 import { paths } from "@/app/router/paths"
 import { companySessionKey } from "@/features/startup/multicia/logic"
 import { Alert, AlertDescription } from "@/shared/ui/alert"
@@ -23,7 +23,7 @@ const add = ["create", "Alta"] as const
 const edit = ["edit", "Cambio"] as const
 const remove = ["remove", "Baja"] as const
 const duplicate = ["duplicate", "Duplica"] as const
-const maintenance = {
+const maintenance: Partial<Record<CatalogKind, readonly (typeof add | typeof edit | typeof remove | typeof duplicate)[]>> = {
   units: [add, edit, remove, duplicate],
   parameters: [add, edit, remove],
   families: [add, remove, edit],
@@ -97,7 +97,7 @@ function CatalogWindow({ kind }: { kind: CatalogKind }) {
           if (action === "search") setSearching(true)
           else if (record) step.mutate({ id: record.id, direction: action })
         }}>{label}</Button>)}
-      {maintenance[kind].map(([action, label]) => <Button key={action} type="button" variant="outline"
+      {(maintenance[kind] ?? [add, edit]).map(([action, label]) => <Button key={action} type="button" variant="outline"
         disabled={blocked || !permissions?.actions[action] || (action !== "create" && (!record || !localRecord))}
         onClick={event => {
           setNotice("")
@@ -175,12 +175,12 @@ function CatalogWindow({ kind }: { kind: CatalogKind }) {
 }
 
 export function Component() {
-  const units = useMatch(`${paths.measurementUnits}/*`)
-  const parameters = useMatch(`${paths.parameters}/*`)
-  const families = useMatch(`${paths.families}/*`)
-  const kind = units ? "units" : parameters ? "parameters" : families ? "families" : "warehouses"
+  const { pathname } = useLocation()
+  const kind = (Object.keys(catalogLinks) as CatalogKind[]).find(key =>
+    matchPath(catalogLinks[key].path + "/:catalogId?", pathname))
+  if (!kind) return null
   return <WebAccessGate capability="generalData">
-    {session => session.capabilities.catalogs?.[kind].open
+    {session => session.capabilities.catalogs?.[kind]?.open
       ? <CatalogWindow key={kind} kind={kind} />
       : <Alert variant="destructive"><AlertDescription>Tu usuario no tiene permiso para abrir esta opción.</AlertDescription></Alert>}
   </WebAccessGate>

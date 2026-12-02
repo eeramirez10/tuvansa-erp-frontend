@@ -11,7 +11,9 @@ import { catalogFormSchema, type CatalogDetail, type CatalogEditor, type Catalog
   type CatalogKind, type CatalogRecord, type CatalogSchema } from "../model"
 import { saveCatalog } from "../services/catalog-service"
 
-const codeLabels: Record<CatalogKind, string> = { units: "Unidad", parameters: "Número", families: "Número", warehouses: "Almacén" }
+const codeLabels: Partial<Record<CatalogKind, string>> = {
+  units: "Unidad", parameters: "Número", families: "Número", warehouses: "Almacén", "cost-centers": "C. de Costo",
+}
 
 export function CatalogForm({ kind, filter, schema, record, editor, cancel, saved, reload }: {
   kind: CatalogKind
@@ -100,7 +102,7 @@ export function CatalogForm({ kind, filter, schema, record, editor, cancel, save
     {[...groups].map(([section, fields], index) => <SettingsGroup key={section} title={section}
       className={section === "Tallas" || section === "Corrida" ? "grid-cols-4 gap-1 @xl:grid-cols-10" : undefined}>
       {index === 0 && <Controller name="code" control={form.control} render={({ field, fieldState }) => <div>
-        <SettingsField definition={{ key: "code", label: codeLabels[kind], type: "text", maxLength: maximum }}
+        <SettingsField definition={{ key: "code", label: codeLabels[kind] ?? "Código", type: "text", maxLength: maximum }}
           value={field.value} editing={newKey && !mutation.isPending} update={field.onChange} autoFocus={newKey} />
         {fieldState.error && <p role="alert" className="mt-1 text-destructive">{fieldState.error.message}</p>}
       </div>} />}

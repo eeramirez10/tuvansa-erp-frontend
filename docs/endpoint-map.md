@@ -56,9 +56,9 @@ usan la navegación y preferencias del frontend.
 fichas. **Cancelar** restaura la ficha anterior. **OK** abre y vuelve a
 consultar el tipo guardado. Los tipos compartidos pueden duplicarse a México.
 
-**Comportamientos** muestra la configuración de México. Un administrador con acceso a la pantalla puede guardar cualquiera de las 121 posiciones mediante `PATCH /general-data/behaviors/:position`, con `revision` y `override`. **Usar valor de OMNIS** envía `null`. La columna Estado indica cuáles opciones siguen pendientes de conectar a un flujo web.
+**Comportamientos** muestra la configuración de México. Un administrador con acceso a la pantalla puede guardar cualquiera de las 121 posiciones mediante `PATCH /general-data/behaviors/:position`, con `revision`, `override` y un `requestKey` que se reutiliza al reintentar el guardado. **Usar valor de OMNIS** envía `null`. La columna Estado indica si está pendiente la aplicación web o el cotejo con OMNIS.
 
-En **Tipos de movimiento**, **Cambio** permite editar las fichas compartidas con permiso `ECIA#4/38`. **Baja** envía el UUID de solicitud y la revisión a `POST /general-data/movement-types/:id/actions/remove` para un tipo local sin uso.
+En **Tipos de movimiento**, **Cambio** permite editar las fichas compartidas con permiso `ECIA#4/38`. En QA, **Baja** envía el UUID de solicitud y la revisión a `POST /general-data/movement-types/:id/actions/remove` para un tipo local sin uso. La sesión expone el permiso en `capabilities.movementActions.remove`.
 **Todos** muestra las 121 posiciones en orden. Cada módulo conserva su
 selección en la URL.
 Las opciones sin filtro de módulo acreditado muestran **Solo en Todos**.
@@ -67,7 +67,7 @@ seleccionar otro filtro, la tabla espera la respuesta de la consulta
 autorizada. La vista filtrada muestra el aviso de cobertura cuando su módulo
 aparece en `data.pendingModules`.
 
-### Unidades de medida, Parámetros, Familias y Almacenes
+### Mantenimiento de catálogos
 
 | Opción | Acceso directo | Catálogo |
 | --- | --- | --- |
@@ -75,6 +75,13 @@ aparece en `data.pendingModules`.
 | Parámetros | `/datos-generales/parametros/:id?` | `parameters` |
 | Familias | `/datos-generales/familias/:id?` | `families` |
 | Almacenes | `/datos-generales/almacenes/:id?` | `warehouses` |
+| Listas de precios | `/datos-generales/listas-de-precios/:id?` | `price-lists` |
+| Aranceles | `/datos-generales/aranceles/:id?` | `tariffs` |
+| Políticas | `/datos-generales/politicas/:id?` | `policies` |
+| Centros de costos | `/datos-generales/centros-de-costos/:id?` | `cost-centers` |
+| Localizaciones | `/datos-generales/localizaciones/:id?` | `locations` |
+| Sastrería | `/datos-generales/sastreria/:id?` | `tailoring` |
+| Títulos | `/datos-generales/titulos/:id?` | `titles` |
 
 La base de la API es `/general-data/catalogs/:kind`. La entrada usa `GET /schema`
 y `GET /first`. Encuentra usa `GET /` con búsqueda y paginación. La ficha y sus

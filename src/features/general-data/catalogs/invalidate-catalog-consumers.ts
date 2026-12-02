@@ -9,9 +9,10 @@ import { purchaseReceptionKeys } from "@/features/purchasing/purchase-receptions
 import { invoiceKeys } from "@/features/sales/invoicing/logic"
 import { orderKeys } from "@/features/sales/orders/logic"
 import { bankAccountKeys } from "@/features/treasury/banking/logic"
+import type { CatalogKind } from "./model"
 
 const familyReports = [["inventories", "reports", "by-family"], ["sales", "reports", "by-family"]] as const
-const consumers = {
+const consumers: Partial<Record<CatalogKind, readonly (readonly unknown[])[]>> = {
   units: [productKeys.all, [...orderKeys.all, "capture", "product"], purchaseOrderKeys.all, purchaseReceptionKeys.all, ...familyReports],
   parameters: [
     orderKeys.all, invoiceKeys.all, purchaseOrderKeys.all, purchaseReceptionKeys.all,
@@ -21,9 +22,11 @@ const consumers = {
   warehouses: [
     movementKeys.capture(), orderKeys.all, invoiceKeys.all, purchaseOrderKeys.all, purchaseReceptionKeys.all, ...familyReports,
   ],
-} as const
+  tariffs: [productKeys.all],
+  "cost-centers": [accountingPolicyKeys.all, purchaseReceptionKeys.all],
+}
 
-export function invalidateCatalogConsumers(cache: QueryClient, kind: keyof typeof consumers) {
-  return Promise.all(consumers[kind].map(queryKey => cache.invalidateQueries({ queryKey })))
+export function invalidateCatalogConsumers(cache: QueryClient, kind: CatalogKind) {
+  return Promise.all((consumers[kind] ?? []).map(queryKey => cache.invalidateQueries({ queryKey })))
 }
 

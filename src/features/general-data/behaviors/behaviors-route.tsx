@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
 import { useNavigate, useSearchParams } from "react-router"
 import { paths } from "@/app/router/paths"
+import { apiErrorCode } from "@/shared/api/api-error"
 import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
 import { Spinner } from "@/shared/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table"
@@ -26,10 +27,10 @@ type PilotChoice = typeof pilotChoices[number]["value"]
 function BehaviorSetting({ position, setting }: { position: number; setting: WebBehaviorSetting }) {
   const queryClient = useQueryClient()
   const current = setting.override === null ? "native" : setting.override ? "on" : "off"
-  const [draft, setDraft] = useState<{ revision: number; value: PilotChoice }>()
+  const [draft, setDraft] = useState<{ revision: number; value: PilotChoice; requestKey: string }>()
   const value = draft?.revision === setting.revision ? draft.value : current
   const save = useMutation({
-    mutationFn: (input: Pick<WebBehaviorSetting, "revision" | "override">) => saveWebBehavior(position, input),
+    mutationFn: (input: Parameters<typeof saveWebBehavior>[1]) => saveWebBehavior(position, input),
     onSuccess: async () => {
       setDraft(undefined)
       await Promise.all([
@@ -44,16 +45,27 @@ function BehaviorSetting({ position, setting }: { position: number; setting: Web
     <span className="text-muted-foreground">OMNIS · {behaviorStatus(setting.nativeEnabled)}</span>
     {setting.canEdit && <div className="flex flex-wrap items-center gap-1">
       <Select items={pilotChoices} value={value} disabled={save.isPending}
-        onValueChange={next => { if (next !== null) { setDraft({ revision: setting.revision, value: next }); save.reset() } }}>
+        onValueChange={next => {
+          if (next !== null) {
+            setDraft({ revision: setting.revision, value: next, requestKey: crypto.randomUUID() })
+            save.reset()
+          }
+        }}>
         <SelectTrigger aria-label={`Comportamiento ${position} en la web`} size="sm"><SelectValue /></SelectTrigger>
         <SelectContent>{pilotChoices.map(choice => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}</SelectContent>
       </Select>
       <Button size="sm" disabled={value === current || save.isPending}
-        onClick={() => save.mutate({ revision: setting.revision, override: value === "native" ? null : value === "on" })}>
+        onClick={() => {
+          if (draft) save.mutate({ revision: draft.revision, override: value === "native" ? null : value === "on", requestKey: draft.requestKey })
+        }}>
         {save.isPending && <Spinner />}Guardar
       </Button>
     </div>}
-    {save.error && <AccessError error={save.error} retry={() => void queryClient.invalidateQueries({ queryKey: ["general-data", "behaviors"] })} />}
+    {save.error && <AccessError error={save.error} retry={() => {
+      if (apiErrorCode(save.error) === "BEHAVIOR_REVISION_CONFLICT") {
+        void queryClient.invalidateQueries({ queryKey: ["general-data", "behaviors"] })
+      } else if (save.variables) save.mutate(save.variables)
+    }} />}
   </div>
 }
 
@@ -109,6 +121,7 @@ function BehaviorsWindow() {
                       <TableCell>
                         {setting ? <BehaviorSetting position={position} setting={setting} /> : behaviorStatus(enabled)}
                         {appliesInWeb === false && <span className="text-muted-foreground">Aplicación en la web pendiente</span>}
+                        {appliesInWeb === true && <span className="text-muted-foreground">Cotejo con OMNIS pendiente</span>}
                       </TableCell>
                     </TableRow>
                   )

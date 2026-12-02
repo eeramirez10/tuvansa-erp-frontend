@@ -3,7 +3,8 @@ import { paths } from "@/app/router/paths"
 import type { FieldDefinition, SettingValue } from "../components/settings-field"
 
 export const catalogKinds = ["units", "parameters", "families", "warehouses"] as const
-export type CatalogKind = typeof catalogKinds[number]
+export const typedCatalogKinds = ["price-lists", "tariffs", "policies", "cost-centers", "locations", "tailoring", "titles"] as const
+export type CatalogKind = typeof catalogKinds[number] | typeof typedCatalogKinds[number]
 export type CatalogAction = "next" | "previous" | "search" | "create" | "edit" | "remove" | "duplicate"
 export type CatalogPermissions = {
   open: boolean
@@ -16,6 +17,13 @@ export const catalogLinks: Record<CatalogKind, { path: string; label: string }> 
   parameters: { path: paths.parameters, label: "Parámetros" },
   families: { path: paths.families, label: "Familias" },
   warehouses: { path: paths.warehouses, label: "Almacenes" },
+  "price-lists": { path: paths.priceLists, label: "Listas de precios" },
+  tariffs: { path: paths.tariffs, label: "Aranceles" },
+  policies: { path: paths.catalogPolicies, label: "Políticas" },
+  "cost-centers": { path: paths.costCenters, label: "Centros de costos" },
+  locations: { path: paths.locations, label: "Localizaciones" },
+  tailoring: { path: paths.tailoring, label: "Sastrería" },
+  titles: { path: paths.titles, label: "Títulos" },
 }
 
 export type CatalogFilter = { companyId: number; group?: string; module?: number; search?: string }

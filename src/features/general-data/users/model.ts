@@ -14,7 +14,7 @@ export type WebSession = {
     behaviors?: boolean
     movementTypes: boolean
     catalogs: Record<CatalogKind, CatalogPermissions>
-    movementActions: Record<"next" | "previous" | "search" | "create" | "edit", boolean>
+    movementActions: Record<"next" | "previous" | "search" | "create" | "edit" | "remove", boolean>
     users: boolean
     userActions: Record<"create" | "edit" | "remove" | "activation" | "fingerprints", boolean>
     captureMexicoSales?: boolean

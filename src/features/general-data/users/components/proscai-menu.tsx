@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router"
 import { paths } from "@/app/router/paths"
 import { behaviorModules, behaviorPath, behaviorWindowId } from "@/features/general-data/behaviors/model"
 import { selectInterfaceSize, selectToggleInterfaceSize, useAppStore } from "@/app/store"
-import { catalogKinds, catalogLinks } from "@/features/general-data/catalogs/model"
+import { catalogKinds, catalogLinks, typedCatalogKinds } from "@/features/general-data/catalogs/model"
 import { companySessionKey } from "@/features/startup/multicia/logic"
 import { erpModuleNames } from "@/features/workspace/module-routes"
 import { getApiErrorMessage } from "@/shared/api/api-error"
@@ -113,6 +113,9 @@ export function ProscaiMenu({ compact, globalMenus, contextualMenus }: {
                   render={access.users ? <Link to={paths.users} onClick={() => restoreWindow("general-data-users")} /> : undefined}>
                   Usuarios<DropdownMenuShortcut>Ctrl+U</DropdownMenuShortcut>
                 </DropdownMenuItem>
+                {typedCatalogKinds.map(kind => <DropdownMenuItem key={kind} disabled={!access.catalogs?.[kind]?.open}
+                  render={access.catalogs?.[kind]?.open ? <Link to={catalogLinks[kind].path}
+                    onClick={() => restoreWindow(`general-data-${kind}`)} /> : undefined}>{catalogLinks[kind].label}</DropdownMenuItem>)}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
             <DropdownMenuSub>

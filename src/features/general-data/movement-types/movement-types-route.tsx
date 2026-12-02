@@ -82,12 +82,12 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
             onClick={() => { if (record) start({ mode: "edit", source: record }) }}>Cambio</Button>
           <Button variant="outline" disabled={busy || !actions.create || !record}
             onClick={() => { if (record) start({ mode: "duplicate", source: record }) }}>Duplica</Button>
-          <Button variant="outline" disabled={busy || !actions.edit || !record?.removable} onClick={() => {
+          {actions.remove && <Button variant="outline" disabled={busy || !record?.removable} onClick={() => {
             if (!record) return
             setNotice("")
             remove.reset()
             setRemoving({ id: record.id, revision: record.revision, code: record.code, requestKey: crypto.randomUUID() })
-          }}>Baja</Button>
+          }}>Baja</Button>}
         </div>
         {record && !actions.edit && <p className="px-2 pb-2 text-muted-foreground">Tu grupo necesita permiso de Cambio para editar esta ficha.</p>}
       </aside>

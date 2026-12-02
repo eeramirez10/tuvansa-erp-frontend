@@ -9,7 +9,9 @@ export async function getBehaviors(module?: BehaviorModule, signal?: AbortSignal
   return response.data.data
 }
 
-export async function saveWebBehavior(position: number, input: Pick<WebBehaviorSetting, "revision" | "override">) {
-  const response = await apiClient.patch<{ data: typeof input }>(`/general-data/behaviors/${position}`, input)
+type SettingChange = Pick<WebBehaviorSetting, "revision" | "override">
+
+export async function saveWebBehavior(position: number, input: SettingChange & { requestKey: string }) {
+  const response = await apiClient.patch<{ data: SettingChange }>(`/general-data/behaviors/${position}`, input)
   return response.data.data
 }
