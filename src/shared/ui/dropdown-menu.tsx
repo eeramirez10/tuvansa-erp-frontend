@@ -32,7 +32,8 @@ function DropdownMenuContent({
   >) {
   const overlayZIndex = useDesktopWindowStore(state => state.nextZIndex + 20)
   return (
-    <MenuPrimitive.Portal>
+    // Give the positioner an offset parent with the same zoom as its trigger.
+    <MenuPrimitive.Portal className="absolute inset-x-0 top-0 h-px">
       <MenuPrimitive.Positioner
         style={{ zIndex: overlayZIndex }}
         className="isolate z-50 outline-none"
