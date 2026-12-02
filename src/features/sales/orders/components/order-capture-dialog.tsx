@@ -38,7 +38,9 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
   const queryClient = useQueryClient()
   const [companyId, setCompanyId] = useState(() => Number(sessionStorage.getItem(companySessionKey) ?? "1"))
   const options = useQuery(captureOptionsQuery(companyId))
-  const movement = options.data?.types[0]
+  const [chosenMovement, setChosenMovement] = useState("")
+  const movements = options.data?.types ?? []
+  const movement = movements.find(type => type.code === chosenMovement) ?? movements[0]
   const pilot = options.data?.webSalesPilot === true
   const blockLineDiscount = options.data?.blockLineDiscount === true
   const warehouses = options.data?.warehouses.toSorted((a, b) =>
@@ -246,7 +248,15 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
         {(error || errors.length > 0 || options.isError) && <Alert variant="destructive"><AlertDescription>{error || errors.join(" · ") || getApiErrorMessage(options.error)}</AlertDescription>{options.isError && <Button size="sm" onClick={() => void options.refetch()}>Reintentar</Button>}</Alert>}
         {discard ? <div className="grid gap-2"><p>¿Descartar la captura sin guardar?</p><div className="flex gap-2"><Button size="sm" onClick={() => onOpenChange(false)}>Sí, descartar</Button><Button size="sm" variant="outline" onClick={() => setDiscard(false)}>Continuar captura</Button></div></div> : stage === "warehouse" ? <>
           <h3 className="font-semibold">Almacén</h3>
-          <DocumentBranchSelect value={companyId} onChange={setCompanyId} />
+          <DocumentBranchSelect value={companyId} onChange={value => { setCompanyId(value); setChosenMovement("") }} />
+          {movements.length > 1 && <Select value={movement?.code ?? null}
+            items={movements.map(type => ({ value: type.code, label: `${type.code} · ${type.description}` }))}
+            onValueChange={value => { if (value) setChosenMovement(value) }}>
+            <SelectTrigger aria-label="Tipo de pedido"><SelectValue /></SelectTrigger>
+            <SelectContent>{movements.map(type => <SelectItem key={type.code} value={type.code}>
+              {type.code} · {type.description}
+            </SelectItem>)}</SelectContent>
+          </Select>}
           {closedPeriod && <p role="alert">Tu periodo de captura no coincide con el de la compañía.</p>}
           {options.isPending ? <Spinner /> : <div className="max-h-72 overflow-auto border"><table className="w-full text-left"><thead><tr><th>Almacén</th><th>Descripción</th></tr></thead><tbody>{warehouses?.map(w => <tr key={w.code} className="border-t hover:bg-muted"><td colSpan={2}><button className="grid w-full grid-cols-[5rem_1fr] p-2 text-left" disabled={!movement || options.isFetching || options.isError || closedPeriod} onClick={() => {
             if (!movement) return
