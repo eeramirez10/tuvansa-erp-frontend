@@ -192,7 +192,7 @@ export type TicketConversionResult = {
 
 export type TicketConversion = {
   sourceNumber: string
-  targetType: "FE"
+  targetType: string
   issuedAt: string
   total: number
   balance: number

@@ -12,12 +12,16 @@ import {
   type InvoiceSearchCriteria,
 } from "@/features/sales/invoicing/services/invoice-service"
 
-export function isLocalRemission({ id, number }: Pick<Invoice, "id" | "number">) {
-  return /^FAW\d{8}$/.test(number) && id >= 7_100_000_000_000 && id <= 7_100_099_999_998
+function isLocalBillingDocument(id: number) {
+  return id >= 7_100_000_000_000 && id <= 7_100_099_999_998
 }
 
-export function isPendingWebInvoice({ number, cfdStatus, folio, canceled }: Invoice) {
-  return /^FEW\d{8}$/.test(number) && cfdStatus === "1" && !folio && !canceled
+export function isLocalRemission({ id, cfdStatus }: Pick<Invoice, "id" | "cfdStatus">) {
+  return isLocalBillingDocument(id) && cfdStatus === "0"
+}
+
+export function isPendingWebInvoice({ id, cfdStatus, folio, canceled }: Invoice) {
+  return isLocalBillingDocument(id) && cfdStatus === "1" && !folio && !canceled
 }
 
 export const invoiceKeys = {
