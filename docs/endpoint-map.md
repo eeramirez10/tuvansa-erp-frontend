@@ -56,7 +56,9 @@ usan la navegación y preferencias del frontend.
 fichas. **Cancelar** restaura la ficha anterior. **OK** abre y vuelve a
 consultar el tipo guardado. Los tipos compartidos pueden duplicarse a México.
 
-**Comportamientos** muestra la configuración verificada de México. Un administrador con acceso a la pantalla puede guardar el 5, 68 o 109 mediante `PATCH /general-data/behaviors/:position`, con `revision` y `override`. El control del 68 aparece en **O.C.** y **Todos**. La opción **Usar valor de OMNIS** envía `null`.
+**Comportamientos** muestra la configuración de México. Un administrador con acceso a la pantalla puede guardar cualquiera de las 121 posiciones mediante `PATCH /general-data/behaviors/:position`, con `revision` y `override`. **Usar valor de OMNIS** envía `null`. La columna Estado indica cuáles opciones siguen pendientes de conectar a un flujo web.
+
+En **Tipos de movimiento**, **Cambio** permite editar las fichas compartidas con permiso `ECIA#4/38`. **Baja** envía el UUID de solicitud y la revisión a `POST /general-data/movement-types/:id/actions/remove` para un tipo local sin uso.
 **Todos** muestra las 121 posiciones en orden. Cada módulo conserva su
 selección en la URL.
 Las opciones sin filtro de módulo acreditado muestran **Solo en Todos**.

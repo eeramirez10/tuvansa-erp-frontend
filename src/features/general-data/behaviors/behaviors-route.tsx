@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { AccessError } from "../users/components/directory-controls"
 import { WebAccessGate } from "../users/components/web-access-gate"
 import { behaviorOptions } from "./logic"
-import { behaviorModuleLabel, behaviorModules, behaviorWindowId, type WebBehaviorPosition, type WebBehaviorSetting } from "./model"
+import { behaviorModuleLabel, behaviorModules, behaviorWindowId, type WebBehaviorSetting } from "./model"
 import { saveWebBehavior } from "./services/behaviors-service"
 
 const pilotChoices = [
@@ -23,7 +23,7 @@ const pilotChoices = [
 const behaviorStatus = (enabled: boolean | null) => enabled === null ? "Sin dato" : enabled ? "Activo" : "Inactivo"
 type PilotChoice = typeof pilotChoices[number]["value"]
 
-function BehaviorSetting({ position, setting }: { position: WebBehaviorPosition; setting: WebBehaviorSetting }) {
+function BehaviorSetting({ position, setting }: { position: number; setting: WebBehaviorSetting }) {
   const queryClient = useQueryClient()
   const current = setting.override === null ? "native" : setting.override ? "on" : "off"
   const [draft, setDraft] = useState<{ revision: number; value: PilotChoice }>()
@@ -40,12 +40,12 @@ function BehaviorSetting({ position, setting }: { position: WebBehaviorPosition;
   })
 
   return <div className="grid gap-1 py-1">
-    <span>{position === 5 ? "Piloto web" : "Recepciones web"} · {behaviorStatus(setting.override ?? setting.nativeEnabled)}</span>
+    <span>Web · {behaviorStatus(setting.override ?? setting.nativeEnabled)}</span>
     <span className="text-muted-foreground">OMNIS · {behaviorStatus(setting.nativeEnabled)}</span>
     {setting.canEdit && <div className="flex flex-wrap items-center gap-1">
       <Select items={pilotChoices} value={value} disabled={save.isPending}
         onValueChange={next => { if (next !== null) { setDraft({ revision: setting.revision, value: next }); save.reset() } }}>
-        <SelectTrigger aria-label={`Comportamiento ${position} para ${position === 5 ? "Ventas" : "Recepciones"} web`} size="sm"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={`Comportamiento ${position} en la web`} size="sm"><SelectValue /></SelectTrigger>
         <SelectContent>{pilotChoices.map(choice => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}</SelectContent>
       </Select>
       <Button size="sm" disabled={value === current || save.isPending}
@@ -67,14 +67,14 @@ function BehaviorsWindow() {
   const checking = query.isPending || query.fetchStatus !== "idle"
   const pendingModules = query.data?.pendingModules ?? []
   const pendingCoverage = module ? pendingModules.filter(item => item === module) : pendingModules
-  const settings: Record<WebBehaviorPosition, WebBehaviorSetting | undefined> = {
+  const settings: Record<number, WebBehaviorSetting | undefined> = {
     5: query.data?.pilot,
     68: query.data?.receiveConfirmedPurchaseOrder,
     109: query.data?.purchaseOrderRetention,
   }
 
   return (
-    <ErpDataDialog title="Comportamientos" description="Consulta de la configuración de México" windowId={behaviorWindowId}
+    <ErpDataDialog title="Comportamientos" description="Configuración de México" windowId={behaviorWindowId}
       primary keepMounted fillHeight defaultWidth={780} defaultHeight={560}
       onOpenChange={open => { if (!open) void navigate(paths.generalData) }}>
       <ErpDataDialogBody className="flex min-h-0 flex-1 flex-col gap-2 bg-card p-2 text-xs">
@@ -98,9 +98,8 @@ function BehaviorsWindow() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {query.data.items.map(({ position, label, modules, enabled }) => {
-                  const editable = position === 5 || position === 68 || position === 109
-                  const setting = editable ? settings[position] : undefined
+                {query.data.items.map(({ position, label, modules, enabled, setting: configured, appliesInWeb }) => {
+                  const setting = configured ?? settings[position]
                   return (
                     <TableRow key={position}>
                       <TableCell className="min-w-36 whitespace-normal">{label}</TableCell>
@@ -108,7 +107,8 @@ function BehaviorsWindow() {
                         {modules.length ? modules.map(behaviorModuleLabel).join(", ") : "Solo en Todos"}
                       </TableCell>
                       <TableCell>
-                        {editable && setting ? <BehaviorSetting position={position} setting={setting} /> : behaviorStatus(enabled)}
+                        {setting ? <BehaviorSetting position={position} setting={setting} /> : behaviorStatus(enabled)}
+                        {appliesInWeb === false && <span className="text-muted-foreground">Aplicación en la web pendiente</span>}
                       </TableCell>
                     </TableRow>
                   )

@@ -15,7 +15,7 @@ export type MovementRecord = MovementIdentity & {
   updatedAt: string | null
   updatedBy: string | null
 }
-export type MovementDetail = MovementRecord & { hasPrevious: boolean; hasNext: boolean }
+export type MovementDetail = MovementRecord & { hasPrevious: boolean; hasNext: boolean; removable?: boolean }
 export type MovementResult = { items: MovementRow[]; total: number }
 export type MovementEditor = { mode: "create" } | { mode: "edit" | "duplicate"; source: MovementDetail }
 export type MovementSave =

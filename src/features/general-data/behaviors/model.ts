@@ -16,9 +16,8 @@ export const behaviorModules = [
 
 export type BehaviorModule = typeof behaviorModules[number]["value"]
 export type WebBehaviorSetting = { revision: number; override: boolean | null; nativeEnabled: boolean | null; canEdit: boolean }
-export type WebBehaviorPosition = 5 | 68 | 109
 export type BehaviorResult = {
-  items: { position: number; label: string; modules: BehaviorModule[]; enabled: boolean | null }[]
+  items: { position: number; label: string; modules: BehaviorModule[]; enabled: boolean | null; setting?: WebBehaviorSetting; appliesInWeb?: boolean }[]
   pendingModules: BehaviorModule[]
   pilot?: WebBehaviorSetting
   receiveConfirmedPurchaseOrder?: WebBehaviorSetting

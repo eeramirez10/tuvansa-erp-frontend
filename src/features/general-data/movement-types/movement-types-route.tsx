@@ -12,7 +12,7 @@ import { MovementTypeForm } from "./components/movement-form"
 import { MovementSearch } from "./components/movement-search"
 import { initialFilters, movementDetailOptions, movementKey, movementPath, readMovementFilters } from "./logic"
 import type { MovementDirection, MovementEditor, MovementFilters } from "./model"
-import { adjacentMovementType } from "./services/movement-types-service"
+import { adjacentMovementType, removeMovementType } from "./services/movement-types-service"
 
 function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movementActions"] }) {
   const { movementId } = useParams()
@@ -21,6 +21,7 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
   const cache = useQueryClient()
   const searchButton = useRef<HTMLButtonElement>(null)
   const [editor, setEditor] = useState<MovementEditor>()
+  const [removing, setRemoving] = useState<{ id: number; revision: number; code: string; requestKey: string }>()
   const [searching, setSearching] = useState(false)
   const [notice, setNotice] = useState("")
   const id = movementId ? Number(movementId) : null
@@ -30,6 +31,15 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
   const record = detail.isError ? undefined : detail.data ?? undefined
 
   const select = (id: number, selection: MovementFilters) => void navigate(movementPath(id, selection))
+  const remove = useMutation({
+    mutationFn: ({ id, revision, requestKey }: NonNullable<typeof removing>) => removeMovementType(id, revision, requestKey),
+    onSuccess: () => {
+      setRemoving(undefined)
+      setNotice("Tipo de movimiento dado de baja.")
+      void cache.invalidateQueries({ queryKey: movementKey })
+      void navigate(paths.movementTypes)
+    },
+  })
   const step = useMutation({
     mutationFn: ({ id, direction }: { id: number; direction: MovementDirection }) => adjacentMovementType(id, direction, filters),
     onSuccess: next => {
@@ -45,7 +55,7 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
     setSearching(false)
     requestAnimationFrame(() => searchButton.current?.focus())
   }
-  const busy = searching || step.isPending || Boolean(editor)
+  const busy = searching || step.isPending || Boolean(editor || removing)
   const start = (next: MovementEditor) => {
     setNotice("")
     step.reset()
@@ -68,11 +78,18 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
           <Button variant="outline" disabled={busy || !actions.previous || !record?.hasPrevious} onClick={() => move("previous")}>Anterior</Button>
           <Button ref={searchButton} variant="outline" disabled={busy || !actions.search} onClick={() => setSearching(true)}>Encuentra</Button>
           <Button disabled={busy || !actions.create} onClick={() => start({ mode: "create" })}>Alta</Button>
-          <Button variant="outline" disabled={busy || !actions.edit || record?.company !== 1}
+          <Button variant="outline" disabled={busy || !actions.edit || !record}
             onClick={() => { if (record) start({ mode: "edit", source: record }) }}>Cambio</Button>
           <Button variant="outline" disabled={busy || !actions.create || !record}
             onClick={() => { if (record) start({ mode: "duplicate", source: record }) }}>Duplica</Button>
+          <Button variant="outline" disabled={busy || !actions.edit || !record?.removable} onClick={() => {
+            if (!record) return
+            setNotice("")
+            remove.reset()
+            setRemoving({ id: record.id, revision: record.revision, code: record.code, requestKey: crypto.randomUUID() })
+          }}>Baja</Button>
         </div>
+        {record && !actions.edit && <p className="px-2 pb-2 text-muted-foreground">Tu grupo necesita permiso de Cambio para editar esta ficha.</p>}
       </aside>
       <div className="grid min-h-0 min-w-0 content-start gap-3 @md/dialog:col-start-1 @md/dialog:row-start-1 @md/dialog:overflow-y-auto @md/dialog:pr-2">
         {(!valid) && <p role="alert">El identificador del tipo de movimiento es inválido.</p>}
@@ -81,6 +98,14 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
         {step.error && <AccessError error={step.error} retry={() => step.variables && step.mutate(step.variables)} />}
         {detail.data === null && !editor && <p>No hay tipos de movimiento disponibles.</p>}
         {notice && <p role="status" className="text-primary">{notice}</p>}
+        {removing && <div className="grid gap-2 rounded-md border p-2">
+          <p>¿Dar de baja el tipo {removing.code}?</p>
+          {remove.error && <AccessError error={remove.error} />}
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" disabled={remove.isPending} onClick={() => { setRemoving(undefined); void detail.refetch() }}>Cancelar</Button>
+            <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate(removing)}>Confirmar baja</Button>
+          </div>
+        </div>}
         {(record || editor) && <MovementTypeForm
           key={editor ? editor.mode : `view-${record?.id}-${record?.revision}`}
           record={record} editor={editor} onCancel={() => setEditor(undefined)}

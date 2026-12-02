@@ -27,3 +27,7 @@ export async function saveMovementType(input: MovementSave): Promise<MovementRec
     ? (await apiClient.patch<Response<MovementRecord>>(`${base}/${id}`, payload)).data.data
     : (await apiClient.post<Response<MovementRecord>>(`${base}/${id}/actions/duplicate`, { ...payload, code: input.code })).data.data
 }
+
+export async function removeMovementType(id: number, revision: number, requestKey: string) {
+  return (await apiClient.post<Response<MovementRecord>>(`${base}/${id}/actions/remove`, { revision, requestKey })).data.data
+}
