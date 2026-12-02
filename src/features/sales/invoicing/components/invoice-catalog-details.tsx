@@ -1,5 +1,9 @@
+import { useQuery } from "@tanstack/react-query"
 import { useId } from "react"
+import { sandboxStampLabels } from "@/features/sales/invoicing/constants"
+import { invoicePanelQueryOptions, isPendingWebInvoice } from "@/features/sales/invoicing/logic"
 import type { Invoice } from "@/features/sales/invoicing/model"
+import { Badge } from "@/shared/ui/badge"
 import { Button } from "@/shared/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card"
 import { Checkbox } from "@/shared/ui/checkbox"
@@ -41,6 +45,23 @@ function Metric({ label, value: fieldValue }: { label: string; value: string | n
   )
 }
 
+function InvoiceStampStatus({ invoiceId }: { invoiceId: number }) {
+  const panel = useQuery({
+    ...invoicePanelQueryOptions(invoiceId, "seal"),
+    refetchOnMount: "always",
+    refetchInterval: (query) => query.state.data?.sandboxStamping?.state === "sending" ? 2000 : false,
+  })
+  const state = panel.data?.sandboxStamping?.state
+  let label = "Pendiente de timbrar"
+  if (state && state !== "ready") label = sandboxStampLabels[state]
+  else if (panel.isPending) label = "Consultando timbrado…"
+  else if (panel.isError && !panel.data) label = "Estado de timbrado no disponible"
+
+  return (
+    <Badge role="status" variant={state === "rejected" ? "destructive" : "outline"}>{label}</Badge>
+  )
+}
+
 export function InvoiceCatalogDetails({ invoice, onCancelRemission, selectedLineId, onSelectLine }: {
   invoice: Invoice
   onCancelRemission?: () => void
@@ -51,7 +72,10 @@ export function InvoiceCatalogDetails({ invoice, onCancelRemission, selectedLine
     <div className="flex min-w-0 flex-col gap-2 [font-family:Tahoma,'Segoe_UI',sans-serif]">
       <Card size="sm">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b bg-module-sales/10 py-1">
-          <CardTitle className="text-module-sales">Factura</CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle className="text-module-sales">Factura</CardTitle>
+            {isPendingWebInvoice(invoice) && <InvoiceStampStatus key={invoice.id} invoiceId={invoice.id} />}
+          </div>
           {onCancelRemission && (
             <div className="flex items-center gap-2">
               {invoice.canceled && <span className="font-medium" role="status">Remisión cancelada</span>}

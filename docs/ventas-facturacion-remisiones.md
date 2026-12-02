@@ -32,7 +32,9 @@ En una FEW de QA, **Sellar → Timbrar en sandbox** emite el CFDI de
 demostración con Facturama. Si el resultado está pendiente de confirmar,
 **Consultar y reintentar** vuelve a consultar el folio guardado desde la misma
 ventana. Al confirmar el timbrado de prueba aparecen el ID de Facturama, el
-UUID y **Descargar XML**.
+UUID y **Descargar XML**. La cabecera de la ficha FEW muestra el estado
+de timbrado incluso con **Sellar** cerrado. **Timbrado de prueba** identifica
+el resultado del sandbox y el campo **CFD** conserva el código del documento.
 
 ## Liquidación camión
 

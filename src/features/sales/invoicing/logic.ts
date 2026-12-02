@@ -15,6 +15,10 @@ export function isLocalRemission({ id, number }: Pick<Invoice, "id" | "number">)
   return /^FAW\d{8}$/.test(number) && id >= 7_100_000_000_000 && id <= 7_100_099_999_998
 }
 
+export function isPendingWebInvoice({ number, cfdStatus, folio, canceled }: Invoice) {
+  return /^FEW\d{8}$/.test(number) && cfdStatus === "1" && !folio && !canceled
+}
+
 export const invoiceKeys = {
   all: ["sales", "invoices"] as const,
   detail: (invoiceId: number) => [...invoiceKeys.all, "detail", invoiceId] as const,

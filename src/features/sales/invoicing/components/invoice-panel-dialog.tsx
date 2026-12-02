@@ -12,6 +12,7 @@ import { supplierKeys } from "@/features/accounts-payable/suppliers/logic"
 import { clientKeys } from "@/features/accounts-receivable/clients/logic"
 import { movementKeys } from "@/features/inventories/movements/logic"
 import { productKeys } from "@/features/inventories/products/logic"
+import { sandboxStampLabels } from "@/features/sales/invoicing/constants"
 import { invoiceKeys, invoicePanelQueryOptions, isLocalRemission } from "@/features/sales/invoicing/logic"
 import type {
   Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, SandboxInvoiceStamp, StampingSimulation, TicketConversion,
@@ -932,15 +933,6 @@ export function InvoicePanelDialog(props: Props) {
   return <InvoiceReadPanelDialog {...props} />
 }
 
-const sandboxStatus: Record<SandboxInvoiceStamp["state"], string> = {
-  ready: "Listo para timbrar",
-  blocked: "Datos pendientes",
-  sending: "Timbrado en curso",
-  uncertain: "Pendiente de confirmar",
-  rejected: "Rechazado por Facturama",
-  stamped: "Timbrado de prueba",
-}
-
 function SandboxSeal({ invoice, stamp }: { invoice: Invoice; stamp: SandboxInvoiceStamp }) {
   const download = useMutation({
     mutationFn: () => getSandboxStampedXml(invoice.id),
@@ -948,7 +940,7 @@ function SandboxSeal({ invoice, stamp }: { invoice: Invoice; stamp: SandboxInvoi
   })
   return <div className="grid gap-2">
     <Alert variant={stamp.state === "rejected" ? "destructive" : "default"} role="status">
-      <AlertTitle>{sandboxStatus[stamp.state]}</AlertTitle>
+      <AlertTitle>{sandboxStampLabels[stamp.state]}</AlertTitle>
       <AlertDescription>{stamp.reason ?? "Facturama sandbox · Sin validez fiscal"}</AlertDescription>
     </Alert>
     <div className="grid grid-cols-2 gap-1.5">

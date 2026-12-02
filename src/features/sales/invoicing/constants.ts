@@ -1,4 +1,13 @@
-import type { InvoicePanelDefinition } from "@/features/sales/invoicing/model"
+import type { InvoicePanelDefinition, SandboxInvoiceStamp } from "@/features/sales/invoicing/model"
+
+export const sandboxStampLabels: Record<SandboxInvoiceStamp["state"], string> = {
+  ready: "Listo para timbrar",
+  blocked: "Datos pendientes",
+  sending: "Timbrado en curso",
+  uncertain: "Pendiente de confirmar",
+  rejected: "Rechazado por Facturama",
+  stamped: "Timbrado de prueba",
+}
 
 export const invoiceActionPanels: readonly InvoicePanelDefinition[] = [
   { key: "auxiliary", label: "Auxiliar", section: "actions" },

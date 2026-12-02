@@ -478,6 +478,7 @@ Fuera del piloto, la captura guarda una cotización y permite convertirla con Co
 | Pedidos / Auxiliar | Abrir folio de la remisión | GET `/sales/orders/:id/actions/auxiliar` | Permite abrir el documento asociado en Facturación |
 | Clientes / Saldo o Movimientos | Consultar el cliente | GET `/accounts-receivable/clients/:id/balance` o `/movements` | Incluye el cargo FA en el saldo del cliente |
 | Facturación / Sellar | Abrir la ventana de una remisión web en pruebas | GET `/sales/invoices/:id/actions/seal` | Muestra el importe y la referencia de simulación si existe |
+| Facturación / Ficha FEW | Consultar el estado de timbrado | GET `/sales/invoices/:id/actions/seal` | La cabecera y Sellar comparten el estado de la solicitud de prueba |
 | Sellar / Simular timbrado | Ejecutar la prueba | POST `/sales/invoices/:id/actions/seal/simulation` | Muestra fecha y referencia `SIM-FE-…` con la leyenda **Sin validez fiscal** |
 | Sellar / Timbrar en sandbox | Emitir el CFDI de demostración de una FEW elegible | POST `/sales/invoices/:id/actions/seal/facturama` | Muestra el resultado, ID de Facturama y UUID de prueba |
 | Sellar / Consultar y reintentar | Resolver un envío incierto | POST en la misma ruta | La API consulta Facturama con el folio guardado |
