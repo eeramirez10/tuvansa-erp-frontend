@@ -22,6 +22,7 @@ export type ClientFiscalVerificationPreview = {
   values: FiscalValues
   version: string
   verificationAvailable: boolean
+  sandbox: "facturandola" | "factura-digital" | null
   issues: Partial<Record<keyof FiscalValues, string>>
 }
 

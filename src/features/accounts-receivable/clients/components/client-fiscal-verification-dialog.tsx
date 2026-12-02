@@ -22,7 +22,7 @@ const fields: { key: keyof FiscalValues; label: string }[] = [
 
 function fieldResult(field: keyof FiscalValues, matched: boolean | null) {
   if (matched === null) return "Sin cotejar"
-  if (field === "taxId") return matched ? "Localizado" : "No localizado en el sandbox"
+  if (field === "taxId") return matched ? "Localizado" : "No localizado en la lista consultada"
   return matched ? "Coincide" : "No coincide"
 }
 
@@ -36,6 +36,7 @@ export function ClientFiscalVerificationDialog({ clientId, onOpenChange }: {
   const data = query.data
   const result = verification.data?.data.version === data?.version ? verification.data?.data.fields : undefined
   const conflict = isAxiosError(verification.error) && verification.error.response?.status === 409
+  const sandbox = data?.sandbox
   const canVerify = !!data?.verificationAvailable && !Object.keys(data.issues).length &&
     !query.isError && !query.isFetching && !conflict && !verification.isPending
 
@@ -48,7 +49,9 @@ export function ClientFiscalVerificationDialog({ clientId, onOpenChange }: {
     <ErpDataDialog title="Verifica fiscal" description="Consulta de datos fiscales guardados" tone="receivable"
       onOpenChange={open => { if (!verification.isPending) onOpenChange(open) }}>
       <ErpDataDialogBody className="grid gap-2 p-3">
-        <p className="text-xs text-muted-foreground">Facturama Sandbox · Consulta informativa</p>
+        {sandbox && <p className="text-xs text-muted-foreground">
+          {sandbox === "facturandola" ? "Facturándola Sandbox · Consulta de RFC" : "Factura Digital Sandbox · Cotejo de datos fiscales"}
+        </p>}
         {query.isPending && <div role="status"><Spinner /> Cargando datos fiscales…</div>}
         {query.isError && <Alert variant="destructive">
           <AlertTitle>No fue posible cargar los datos fiscales</AlertTitle>
@@ -69,7 +72,7 @@ export function ClientFiscalVerificationDialog({ clientId, onOpenChange }: {
             </div>
           ))}
         </div>}
-        {data && !data.verificationAvailable && <Alert><AlertDescription>La consulta con Facturama Sandbox está deshabilitada.</AlertDescription></Alert>}
+        {data && !data.verificationAvailable && <Alert><AlertDescription>La verificación fiscal está deshabilitada.</AlertDescription></Alert>}
         {verification.isError && <Alert variant="destructive">
           <AlertTitle>No se completó la consulta</AlertTitle>
           <AlertDescription>{getApiErrorMessage(verification.error)}</AlertDescription>
@@ -79,7 +82,7 @@ export function ClientFiscalVerificationDialog({ clientId, onOpenChange }: {
           <Button type="button" size="sm" variant="outline" disabled={verification.isPending} onClick={() => onOpenChange(false)}>Cerrar</Button>
           <Button type="button" size="sm" disabled={!canVerify} onClick={() => { if (canVerify && data) verification.mutate(data.version) }}>
             {verification.isPending && <Spinner />}
-            Validar con Facturama
+            {sandbox === "facturandola" ? "Validar RFC" : "Validar datos fiscales"}
           </Button>
         </div>
       </ErpDataDialogBody>

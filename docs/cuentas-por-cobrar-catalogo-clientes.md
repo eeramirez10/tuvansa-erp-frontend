@@ -6,7 +6,7 @@
 
 Acciones incorpora **Verifica fiscal**. Ctrl + clic muestra Yes/No y Yes abre **Cliente - Datos Fiscal**, con RFC, Código postal, Régimen fiscal, nombre, régimen de capital, Otro, Cancelar y OK. Cargar y cancelar no escriben. OK guarda con un token de versión; cambios concurrentes requieren cerrar y abrir de nuevo. El nombre completo se muestra antes de guardar y la tabla permite scroll.
 
-El clic normal abre los cuatro datos fiscales que usa Facturación. **Validar con Facturama** consulta al sandbox y muestra el resultado junto a cada dato. Cuando el sandbox no localiza el RFC, los demás campos quedan **Sin cotejar**.
+El clic normal abre los cuatro datos fiscales que usa Facturación. **Validar RFC** consulta si el RFC aparece en la lista de Facturándola Sandbox. El nombre, código postal y régimen quedan **Sin cotejar**. Con la llave de Factura Digital Sandbox, **Validar datos fiscales** consulta los cuatro campos.
 
 Evidencia local en el backend: `captures/sql/new-version/accounts-receivable/verifica-fiscal-ctrl-confirm.md`. Contrato, diferencias y procedencia SQL: `docs/modules/accounts-receivable/client-fiscal-verification.md` del backend. Esta entrega no equivale a la verificación completa de PROSCAI.
 

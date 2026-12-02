@@ -500,14 +500,14 @@ El detalle habilita la cancelación de una FA histórica con
 registrado. La [guía de remisiones](ventas-facturacion-remisiones.md) describe
 la confirmación y el pedido regenerado.
 
-### Verifica fiscal con Facturama Sandbox
+### Verifica fiscal
 
 Prefijo: `/api/accounts-receivable/clients/:clientId/actions/fiscal-verification`.
 
 | Vista / control | Evento | Endpoint | Caché / estado |
 |---|---|---|---|
 | Clientes / Verifica fiscal | Clic | GET `/verify` | Carga la ficha fiscal efectiva y su versión |
-| Verifica fiscal / Validar con Facturama | Clic | POST `/verify` | Consulta el sandbox y muestra el resultado por campo |
+| Verifica fiscal / Validar RFC o Validar datos fiscales | Clic | POST `/verify` | Consulta el sandbox y muestra el resultado por campo |
 | Clientes / Verifica fiscal | Ctrl + clic, Yes | GET `/` | clientKeys.detail(id) + fiscal-verification; sólo lectura |
 | Cliente - Datos Fiscal / OK | Guardar | PATCH `/` | expectedVersion + values; invalida clientKeys.all; cambios quedan pendientes |
 | Cliente - Datos Fiscal / Cancelar | Cierre | Ninguno | Descarta formulario |

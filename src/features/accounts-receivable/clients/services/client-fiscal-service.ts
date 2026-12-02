@@ -12,5 +12,5 @@ export async function getClientFiscalVerification(id: number, signal?: AbortSign
   return (await apiClient.get<{ data: ClientFiscalVerificationPreview }>(`${path(id)}/verify`, { signal })).data.data
 }
 export async function verifyClientFiscal(id: number, expectedVersion: string) {
-  return (await apiClient.post<ClientFiscalVerificationResponse>(`${path(id)}/verify`, { expectedVersion })).data
+  return (await apiClient.post<ClientFiscalVerificationResponse>(`${path(id)}/verify`, { expectedVersion }, { timeout: 70_000 })).data
 }
