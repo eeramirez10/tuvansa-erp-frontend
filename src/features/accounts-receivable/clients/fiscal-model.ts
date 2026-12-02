@@ -18,9 +18,15 @@ export type ClientFiscal = {
   verificationAvailable: boolean
 }
 
+export type ClientFiscalVerificationPreview = {
+  values: FiscalValues
+  version: string
+  verificationAvailable: boolean
+  issues: Partial<Record<keyof FiscalValues, string>>
+}
+
 export type ClientFiscalVerificationResponse = {
-  data: { clientId: number; version: string; status: "provider-validated"; legacySync: "pending" }
-  message: string
+  data: { version: string; fields: Record<keyof FiscalValues, boolean | null> }
 }
 
 // Derived presentation rule: only split an exact catalogue suffix after comma-space.
