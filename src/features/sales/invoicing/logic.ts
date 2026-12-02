@@ -7,6 +7,7 @@ import {
   getInvoiceFromOrderPreview,
   getInvoicePanel,
   getRemissionCancellationPreview,
+  getSandboxStampedXml,
   searchInvoices,
   type InvoiceSearchCriteria,
 } from "@/features/sales/invoicing/services/invoice-service"
@@ -27,6 +28,7 @@ export const invoiceKeys = {
   search: (criteria: InvoiceSearchCriteria) => [...invoiceKeys.all, "search", criteria] as const,
   fromOrder: (orderNumber: string) => [...invoiceKeys.all, "from-order", orderNumber] as const,
   remissionCancellation: (id: number) => [...invoiceKeys.detail(id), "cancel-remission"] as const,
+  sandboxPdf: (id: number, uuid: string) => [...invoiceKeys.detail(id), "sandbox-pdf", uuid] as const,
   panel: (invoiceId: number, key: InvoicePanelKey) =>
     [...invoiceKeys.detail(invoiceId), "panel", key] as const,
   truckSettlementPosting: (invoiceId: number) => [...invoiceKeys.panel(invoiceId, "truck-settlement"), "posting"] as const,
@@ -59,6 +61,20 @@ export const invoiceSearchQueryOptions = (criteria: InvoiceSearchCriteria) => qu
 export const invoicePanelQueryOptions = (invoiceId: number, key: InvoicePanelKey) => queryOptions({
   queryKey: invoiceKeys.panel(invoiceId, key),
   queryFn: ({ signal }) => getInvoicePanel(invoiceId, key, signal),
+})
+
+export const sandboxInvoicePdfQueryOptions = (invoice: Invoice, uuid: string, words: string) => queryOptions({
+  queryKey: invoiceKeys.sandboxPdf(invoice.id, uuid),
+  queryFn: async ({ signal }) => {
+    const [{ createOmnisInvoicePdf }, xml] = await Promise.all([
+      import("@/features/sales/invoicing/components/invoice-omnis-print-pdf"),
+      getSandboxStampedXml(invoice.id, signal),
+    ])
+    return createOmnisInvoicePdf(xml, invoice, uuid, words)
+  },
+  enabled: Boolean(uuid && words),
+  gcTime: 0,
+  retry: false,
 })
 
 export const invoiceFromOrderQueryOptions = (orderNumber: string) => queryOptions({

@@ -12,8 +12,9 @@ import { supplierKeys } from "@/features/accounts-payable/suppliers/logic"
 import { clientKeys } from "@/features/accounts-receivable/clients/logic"
 import { movementKeys } from "@/features/inventories/movements/logic"
 import { productKeys } from "@/features/inventories/products/logic"
+import { InvoiceSandboxPrintDialog } from "@/features/sales/invoicing/components/invoice-sandbox-print-dialog"
 import { sandboxStampLabels } from "@/features/sales/invoicing/constants"
-import { invoiceKeys, invoicePanelQueryOptions, isLocalRemission } from "@/features/sales/invoicing/logic"
+import { invoiceKeys, invoicePanelQueryOptions, isLocalRemission, isPendingWebInvoice } from "@/features/sales/invoicing/logic"
 import type {
   Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, SandboxInvoiceStamp, StampingSimulation, TicketConversion,
   TicketConversionInput, TicketConversionResult, TruckSettlementConfirmationInput, TruckSettlementInput,
@@ -930,6 +931,7 @@ function InvoiceTransferDialog({ invoice, onOpenChange }: Props) {
 
 export function InvoicePanelDialog(props: Props) {
   if (props.panel.key === "transfer" && /^FA\d+$/.test(props.invoice.number)) return <InvoiceTransferDialog {...props} />
+  if (props.panel.key === "print" && isPendingWebInvoice(props.invoice)) return <InvoiceSandboxPrintDialog {...props} />
   return <InvoiceReadPanelDialog {...props} />
 }
 

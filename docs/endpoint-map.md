@@ -483,6 +483,7 @@ Fuera del piloto, la captura guarda una cotización y permite convertirla con Co
 | Sellar / Timbrar en sandbox | Emitir el CFDI de demostración de una FEW elegible | POST `/sales/invoices/:id/actions/seal/facturama` | Muestra el resultado, ID de Facturama y UUID de prueba |
 | Sellar / Consultar y reintentar | Resolver un envío incierto | POST en la misma ruta | La API consulta Facturama con el folio guardado |
 | Sellar / Descargar XML | Descargar el XML de la FEW timbrada en el sandbox | GET `/sales/invoices/:id/actions/seal/facturama/xml` | Descarga `FEW…-sandbox.xml` |
+| Facturación / Imprimir | Abrir una FEW timbrada en sandbox | GET `/sales/invoices/:id/actions/print` y GET `/sales/invoices/:id/actions/seal/facturama/xml` | Compone el PDF con el formato de Omnis `QCFDG88_33` y lo abre en el visor |
 | Sellar / Cancelar | Cerrar antes de simular | Ninguno | Descarta la ventana |
 
 El detalle habilita la cancelación de una FA histórica con

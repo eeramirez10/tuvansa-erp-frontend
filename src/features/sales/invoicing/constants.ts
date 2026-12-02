@@ -9,6 +9,8 @@ export const sandboxStampLabels: Record<SandboxInvoiceStamp["state"], string> = 
   stamped: "Timbrado de prueba",
 }
 
+export const sandboxInvoicePrintFormat = "QCFDG88_33"
+
 export const invoiceActionPanels: readonly InvoicePanelDefinition[] = [
   { key: "auxiliary", label: "Auxiliar", section: "actions" },
   { key: "boxes", label: "Cajas", section: "actions" },

@@ -153,8 +153,8 @@ export async function sealInvoiceInSandbox(invoiceId: number) {
   return response.data.data
 }
 
-export async function getSandboxStampedXml(invoiceId: number) {
-  const response = await apiClient.get<Blob>(sandboxSealPath(invoiceId) + "/xml", { responseType: "blob" })
+export async function getSandboxStampedXml(invoiceId: number, signal?: AbortSignal) {
+  const response = await apiClient.get<Blob>(sandboxSealPath(invoiceId) + "/xml", { responseType: "blob", signal })
   return response.data
 }
 
