@@ -489,7 +489,7 @@ Fuera del piloto, la captura guarda una cotización y permite convertirla con Co
 | Facturación / Sellar | Abrir la ventana de una remisión web en pruebas | GET `/sales/invoices/:id/actions/seal` | Muestra el importe y la referencia de simulación si existe |
 | Facturación / Ficha web | Consultar el estado de timbrado | GET `/sales/invoices/:id/actions/seal` | La cabecera y Sellar comparten el estado de la solicitud de prueba |
 | Sellar / Simular timbrado | Ejecutar la prueba | POST `/sales/invoices/:id/actions/seal/simulation` | Muestra fecha y referencia `SIM-FE-…` con la leyenda **Sin validez fiscal** |
-| Sellar / Timbrar en sandbox | Emitir el CFDI de demostración de una factura web elegible | POST `/sales/invoices/:id/actions/seal/facturama` | Muestra el resultado, ID de Facturama y UUID de prueba |
+| Sellar / Timbrar en sandbox | Revisar el cliente y las partidas y elegir el Uso de CFDI | GET `/sales/invoices/:id/actions/seal`, POST `/sales/invoices/:id/actions/seal/facturama` | Envía la versión revisada y el uso elegido. Muestra el resultado, ID de Facturama y UUID de prueba |
 | Sellar / Consultar y reintentar | Resolver un envío incierto | POST en la misma ruta | La API consulta Facturama con el folio guardado |
 | Sellar / Descargar XML | Descargar el XML de la factura timbrada en el sandbox | GET `/sales/invoices/:id/actions/seal/facturama/xml` | Descarga el XML con el folio asignado |
 | Facturación / Imprimir | Abrir una factura timbrada en sandbox | GET `/sales/invoices/:id/actions/print` y GET `/sales/invoices/:id/actions/seal/facturama/xml` | Compone el PDF con el formato de Omnis `QCFDG88_33` y lo abre en el visor |

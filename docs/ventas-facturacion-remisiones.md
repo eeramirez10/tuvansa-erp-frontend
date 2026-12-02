@@ -28,8 +28,10 @@ si se regeneró.
 **Sellar** ofrece la simulación de timbrado para los folios FAW web que
 habilite la API. La simulación se identifica con **Sin validez fiscal**.
 
-En una FEW de QA, **Sellar → Timbrar en sandbox** emite el CFDI de
-demostración con Facturama. Si el resultado está pendiente de confirmar,
+En una FEW de QA o FQ habilitada, **Sellar** muestra los datos fiscales del
+cliente, los conceptos de la factura y los usos de CFDI compatibles. Elige el
+uso y pulsa **Timbrar en sandbox**. El panel muestra los datos por corregir
+si el ERP detecta un error. Si el resultado está pendiente de confirmar,
 **Consultar y reintentar** vuelve a consultar el folio guardado desde la misma
 ventana. Al confirmar el timbrado de prueba aparecen el ID de Facturama, el
 UUID y **Descargar XML**. La cabecera de la ficha FEW muestra el estado

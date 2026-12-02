@@ -174,6 +174,21 @@ export type StampingSimulation = {
   simulatedAt: string
 }
 
+export type SandboxStampReview = {
+  cfdiUse: string
+  expectedVersion: string
+}
+
+export type SandboxStampPreview = {
+  version: string
+  receiver: { taxId: string; name: string; fiscalRegime: string; postalCode: string }
+  cfdiUses: { code: string; label: string }[]
+  items: {
+    code: string; description: string; productCode: string; unitCode: string
+    quantity: number; unitPrice: number; subtotal: number; discount: number; tax: number; total: number
+  }[]
+}
+
 export type SandboxInvoiceStamp = {
   state: "ready" | "blocked" | "sending" | "uncertain" | "rejected" | "stamped"
   canSubmit: boolean
@@ -181,6 +196,7 @@ export type SandboxInvoiceStamp = {
   providerId: string | null
   uuid: string | null
   issuedAt: string | null
+  preview?: SandboxStampPreview
 }
 
 export type TicketConversionResult = {

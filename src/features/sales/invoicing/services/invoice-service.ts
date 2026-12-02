@@ -12,7 +12,7 @@ import type {
   RemissionCancellation,
   RemissionCancellationInput,
   RemissionCancellationPreview,
-  SandboxInvoiceStamp,
+  SandboxInvoiceStamp, SandboxStampReview,
   StampingSimulation,
   TicketConversionInput,
   TicketConversionResult,
@@ -148,8 +148,8 @@ export async function simulateInvoiceStamping(invoiceId: number) {
 
 const sandboxSealPath = (id: number) => `/sales/invoices/${id}/actions/seal/facturama`
 
-export async function sealInvoiceInSandbox(invoiceId: number) {
-  const response = await apiClient.post<ItemResponse<SandboxInvoiceStamp>>(sandboxSealPath(invoiceId), {})
+export async function sealInvoiceInSandbox(invoiceId: number, review?: SandboxStampReview) {
+  const response = await apiClient.post<ItemResponse<SandboxInvoiceStamp>>(sandboxSealPath(invoiceId), review ?? {})
   return response.data.data
 }
 

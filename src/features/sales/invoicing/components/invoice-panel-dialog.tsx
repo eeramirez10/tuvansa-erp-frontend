@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { keepPreviousData, useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { Link } from "react-router"
 import { z } from "zod"
@@ -16,7 +16,7 @@ import { InvoiceSandboxPrintDialog } from "@/features/sales/invoicing/components
 import { sandboxStampLabels } from "@/features/sales/invoicing/constants"
 import { invoiceKeys, invoicePanelQueryOptions, isLocalRemission, isPendingWebInvoice } from "@/features/sales/invoicing/logic"
 import type {
-  Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, SandboxInvoiceStamp, StampingSimulation, TicketConversion,
+  Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, SandboxInvoiceStamp, SandboxStampPreview, SandboxStampReview, StampingSimulation, TicketConversion,
   TicketConversionInput, TicketConversionResult, TruckSettlementConfirmationInput, TruckSettlementInput,
   TruckSettlementPostingPreview, TruckSettlementReceipt,
 } from "@/features/sales/invoicing/model"
@@ -44,6 +44,7 @@ import {
 } from "@/shared/ui/erp-data-dialog"
 import { Input } from "@/shared/ui/input"
 import { Label } from "@/shared/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
 import { Spinner } from "@/shared/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table"
 
@@ -55,6 +56,7 @@ type Props = {
 }
 
 const decimal = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const sandboxNumber = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 6 })
 const stockQuantity = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 3 })
 const settlementQuantity = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 const wholeAmount = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 })
@@ -935,15 +937,71 @@ export function InvoicePanelDialog(props: Props) {
   return <InvoiceReadPanelDialog {...props} />
 }
 
+function SandboxReview({ preview, value, onChange, disabled }: {
+  preview: SandboxStampPreview
+  value: string | undefined
+  onChange(value: string | null): void
+  disabled: boolean
+}) {
+  const useIdForField = useId()
+  const choice = preview.cfdiUses.find((option) => option.code === value)
+  return <div className="grid gap-2">
+    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+      <Field className="col-span-2 sm:col-span-3" label="Nombre o razón social fiscal" value={preview.receiver.name} />
+      <Field label="RFC" value={preview.receiver.taxId} />
+      <Field label="Código postal fiscal" value={preview.receiver.postalCode} />
+      <Field label="Régimen fiscal" value={preview.receiver.fiscalRegime} />
+    </div>
+    <div className="grid gap-1">
+      <Label htmlFor={useIdForField}>Uso de CFDI</Label>
+      <Select value={value ?? null} onValueChange={onChange} disabled={disabled}>
+        <SelectTrigger id={useIdForField} className="w-full max-w-sm" aria-required="true">
+          <SelectValue placeholder="Elige el Uso de CFDI">{choice && `${choice.code} · ${choice.label}`}</SelectValue>
+        </SelectTrigger>
+        <SelectContent align="start" alignItemWithTrigger={false} className="min-w-0">
+          {preview.cfdiUses.map((option) =>
+            <SelectItem key={option.code} value={option.code}>{option.code} · {option.label}</SelectItem>,
+          )}
+        </SelectContent>
+      </Select>
+    </div>
+    <ErpDataTableViewport className="max-h-52">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Producto</TableHead><TableHead>Descripción</TableHead>
+            <TableHead>Claves SAT</TableHead><TableHead className="text-right">Cantidad</TableHead>
+            <TableHead className="text-right">Precio</TableHead><TableHead className="text-right">Subtotal</TableHead>
+            <TableHead className="text-right">Descuento</TableHead><TableHead className="text-right">IVA</TableHead>
+            <TableHead className="text-right">Total</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {preview.items.map((item, index) => <TableRow key={`${item.code}-${index}`}>
+            <TableCell>{item.code}</TableCell><TableCell className="min-w-44 whitespace-normal">{item.description}</TableCell>
+            <TableCell>{item.productCode} / {item.unitCode}</TableCell>
+            <TableCell className="text-right">{sandboxNumber.format(item.quantity)}</TableCell>
+            <TableCell className="text-right">{sandboxNumber.format(item.unitPrice)}</TableCell>
+            <TableCell className="text-right">{number(item.subtotal)}</TableCell>
+            <TableCell className="text-right">{number(item.discount)}</TableCell>
+            <TableCell className="text-right">{sandboxNumber.format(item.tax)}</TableCell>
+            <TableCell className="text-right">{sandboxNumber.format(item.total)}</TableCell>
+          </TableRow>)}
+        </TableBody>
+      </Table>
+    </ErpDataTableViewport>
+  </div>
+}
+
 function SandboxSeal({ invoice, stamp }: { invoice: Invoice; stamp: SandboxInvoiceStamp }) {
   const download = useMutation({
     mutationFn: () => getSandboxStampedXml(invoice.id),
     onSuccess: (xml) => downloadFile(xml, `${invoice.number}-sandbox.xml`),
   })
   return <div className="grid gap-2">
-    <Alert variant={stamp.state === "rejected" ? "destructive" : "default"} role="status">
+    <Alert variant={stamp.state === "rejected" || stamp.state === "blocked" ? "destructive" : "default"} role="status">
       <AlertTitle>{sandboxStampLabels[stamp.state]}</AlertTitle>
-      <AlertDescription>{stamp.reason ?? "Facturama sandbox · Sin validez fiscal"}</AlertDescription>
+      <AlertDescription>{stamp.reason ?? (stamp.preview ? "Validación del ERP · Facturama Sandbox · Sin validez fiscal" : "Facturama Sandbox · Sin validez fiscal")}</AlertDescription>
     </Alert>
     <div className="grid grid-cols-2 gap-1.5">
       <Field label="Factura" value={invoice.number} />
@@ -979,8 +1037,11 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
     },
   })
   const sandbox = panel.key === "seal" ? query.data?.sandboxStamping : undefined
+  const [sandboxReview, setSandboxReview] = useState<SandboxStampReview | undefined>()
+  const sandboxPreview = sandbox?.preview
+  const currentReview = sandboxReview?.expectedVersion === sandboxPreview?.version ? sandboxReview : undefined
   const seal = useMutation({
-    mutationFn: () => sealInvoiceInSandbox(invoice.id),
+    mutationFn: (review?: SandboxStampReview) => sealInvoiceInSandbox(invoice.id, review),
     onSuccess: (result) => {
       queryClient.setQueryData<InvoicePanel>(invoiceKeys.panel(invoice.id, "seal"), (current) =>
         current ? { ...current, sandboxStamping: result, readOnly: !result.canSubmit } : current,
@@ -1051,7 +1112,12 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
         {pieceLine && query.data
           ? <EditPieces invoiceId={invoice.id} item={pieceLine} onClose={() => onOpenChange(false)} readOnly={query.data.readOnly !== false} reason={query.data.reason} />
           : sandbox && !loading
-          ? <SandboxSeal invoice={invoice} stamp={sandbox} />
+          ? <>
+              <SandboxSeal invoice={invoice} stamp={sandbox} />
+              {sandboxPreview && <SandboxReview preview={sandboxPreview} value={currentReview?.cfdiUse}
+                disabled={query.isFetching || seal.isPending} onChange={(cfdiUse) =>
+                  setSandboxReview(cfdiUse ? { cfdiUse, expectedVersion: sandboxPreview.version } : undefined)} />}
+            </>
           : simulation
           ? <SealSimulation invoice={invoice} result={simulation.result} />
           : ticket && (!loading || conversionResult)
@@ -1079,7 +1145,8 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
             ? <Button disabled={loading || !conversionAvailable || query.isFetching || query.isError || conversion.isPending}
               onClick={confirmConversion} size="sm">{conversion.isPending ? "Convirtiendo…" : "Confirmar"}</Button>
             : sandbox?.canSubmit
-            ? <Button disabled={loading || query.isFetching || query.isError || seal.isPending} onClick={() => seal.mutate()} size="sm">
+            ? <Button disabled={loading || query.isFetching || query.isError || seal.isPending ||
+                (sandbox.state === "ready" && !currentReview)} onClick={() => seal.mutate(currentReview)} size="sm">
               {seal.isPending ? "Timbrando…" : sandbox.state === "uncertain" ? "Consultar y reintentar" : "Timbrar en sandbox"}
             </Button>
             : simulation && !simulation.result
