@@ -994,6 +994,7 @@ function SandboxReview({ preview, value, onChange, disabled }: {
 }
 
 function SandboxSeal({ invoice, stamp }: { invoice: Invoice; stamp: SandboxInvoiceStamp }) {
+  const provider = stamp.provider === "factura-digital" ? "Factura Digital" : "Facturama"
   const download = useMutation({
     mutationFn: () => getSandboxStampedXml(invoice.id),
     onSuccess: (xml) => downloadFile(xml, `${invoice.number}-sandbox.xml`),
@@ -1001,13 +1002,13 @@ function SandboxSeal({ invoice, stamp }: { invoice: Invoice; stamp: SandboxInvoi
   return <div className="grid gap-2">
     <Alert variant={stamp.state === "rejected" || stamp.state === "blocked" ? "destructive" : "default"} role="status">
       <AlertTitle>{sandboxStampLabels[stamp.state]}</AlertTitle>
-      <AlertDescription>{stamp.reason ?? (stamp.preview ? "Validación del ERP · Facturama Sandbox · Sin validez fiscal" : "Facturama Sandbox · Sin validez fiscal")}</AlertDescription>
+      <AlertDescription>{stamp.reason ?? `${provider} Sandbox · Sin validez fiscal`}</AlertDescription>
     </Alert>
     <div className="grid grid-cols-2 gap-1.5">
       <Field label="Factura" value={invoice.number} />
       <Field label="Total en pesos" value={number(invoice.totals.total)} />
       {stamp.issuedAt && <Field label="Fecha de solicitud" value={stamp.issuedAt.replace("T", " ")} />}
-      {stamp.providerId && <Field label="ID de Facturama" value={stamp.providerId} />}
+      {stamp.providerId && stamp.providerId !== stamp.uuid && <Field label={`ID de ${provider}`} value={stamp.providerId} />}
       {stamp.uuid && <Field className="col-span-2" label="UUID de prueba" value={stamp.uuid} />}
     </div>
     {stamp.state === "stamped" && <div className="flex items-center gap-2">

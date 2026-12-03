@@ -33,7 +33,7 @@ cliente, los conceptos de la factura y los usos de CFDI compatibles. Elige el
 uso y pulsa **Timbrar en sandbox**. El panel muestra los datos por corregir
 si el ERP detecta un error. Si el resultado está pendiente de confirmar,
 **Consultar y reintentar** vuelve a consultar el folio guardado desde la misma
-ventana. Al confirmar el timbrado de prueba aparecen el ID de Facturama, el
+ventana. Al confirmar el timbrado de prueba aparecen el proveedor, el
 UUID y **Descargar XML**. La cabecera de la ficha FEW muestra el estado
 de timbrado incluso con **Sellar** cerrado. **Timbrado de prueba** identifica
 el resultado del sandbox y el campo **CFD** conserva el código del documento.

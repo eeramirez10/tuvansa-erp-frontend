@@ -146,10 +146,10 @@ export async function simulateInvoiceStamping(invoiceId: number) {
   return response.data.data
 }
 
-const sandboxSealPath = (id: number) => `/sales/invoices/${id}/actions/seal/facturama`
+const sandboxSealPath = (id: number) => `/sales/invoices/${id}/actions/seal/sandbox`
 
 export async function sealInvoiceInSandbox(invoiceId: number, review?: SandboxStampReview) {
-  const response = await apiClient.post<ItemResponse<SandboxInvoiceStamp>>(sandboxSealPath(invoiceId), review ?? {})
+  const response = await apiClient.post<ItemResponse<SandboxInvoiceStamp>>(sandboxSealPath(invoiceId), review ?? {}, { timeout: 180_000 })
   return response.data.data
 }
 

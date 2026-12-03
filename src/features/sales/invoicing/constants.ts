@@ -5,7 +5,7 @@ export const sandboxStampLabels: Record<SandboxInvoiceStamp["state"], string> = 
   blocked: "Datos pendientes",
   sending: "Timbrado en curso",
   uncertain: "Pendiente de confirmar",
-  rejected: "Rechazado por Facturama",
+  rejected: "Timbrado rechazado",
   stamped: "Timbrado de prueba",
 }
 

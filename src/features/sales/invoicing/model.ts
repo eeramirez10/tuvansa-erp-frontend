@@ -190,6 +190,7 @@ export type SandboxStampPreview = {
 }
 
 export type SandboxInvoiceStamp = {
+  provider?: "facturama" | "factura-digital"
   state: "ready" | "blocked" | "sending" | "uncertain" | "rejected" | "stamped"
   canSubmit: boolean
   reason: string | null
