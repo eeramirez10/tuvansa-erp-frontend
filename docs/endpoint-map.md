@@ -291,6 +291,13 @@ para reintentos y la revisión de la fila en Cambio y Baja.
 | Varios | Abrir Enviar a con campos guardados y revisión | GET `/accounts-payable/suppliers/:id/actions/various` | `supplier-various-dialog.tsx` |
 | Enviar a / Cambio / OK | Guarda los campos con revisión y UUID y refresca la ficha | PATCH `/accounts-payable/suppliers/:id/actions/various` | `supplier-various-dialog.tsx` |
 
+## Cuentas por pagar · Facturas
+
+**Proveedores → Facturas** usa GET `/api/accounts-payable/suppliers/:supplierId/invoices`.
+La columna **Retraso** muestra `delayDays`, los días entre la fecha del
+pedido y la de la recepción. Una baja de recepción histórica se presenta
+con importe cero y su fecha de cierre en **Pago**.
+
 ## Cuentas por pagar · Saldo y Paga
 
 **Paga** se habilita al seleccionar una recepción o un GA web con saldo pendiente en
