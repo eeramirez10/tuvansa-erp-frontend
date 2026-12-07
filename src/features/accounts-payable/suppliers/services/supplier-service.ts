@@ -108,7 +108,7 @@ export async function getSupplierPanel(
 ) {
   const response = await apiClient.get<SupplierPanelResponse>(
     `/accounts-payable/suppliers/${supplierId}/${panel.path}`,
-    { signal },
+    { params: { view: panel.view }, signal },
   )
   return response.data
 }

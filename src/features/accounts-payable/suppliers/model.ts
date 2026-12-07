@@ -72,6 +72,7 @@ export type SupplierPanelDefinition = {
   section: "actions" | "queries"
   ct?: boolean
   path: string
+  view?: "grouped"
   columns: readonly SupplierPanelColumn[]
 }
 

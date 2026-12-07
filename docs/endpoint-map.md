@@ -298,6 +298,13 @@ La columna **Retraso** muestra `delayDays`, los días entre la fecha del
 pedido y la de la recepción. Una baja de recepción histórica se presenta
 con importe cero y su fecha de cierre en **Pago**.
 
+## Cuentas por pagar · Historial de precios
+
+**Proveedores → Historial de precios** usa GET
+`/api/accounts-payable/suppliers/:supplierId/products/price-history?view=grouped`.
+Cada fila muestra el total por producto y precio. **Del.** y **Al** usan
+`fromDate` y `toDate`.
+
 ## Cuentas por pagar · Saldo y Paga
 
 **Paga** se habilita al seleccionar una recepción o un GA web con saldo pendiente en

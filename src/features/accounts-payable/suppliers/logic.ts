@@ -49,7 +49,7 @@ export const supplierSearchQueryOptions = (criteria: SupplierSearchCriteria) => 
 })
 
 export const supplierPanelQueryOptions = (supplierId: number, panel: SupplierPanelDefinition) => queryOptions({
-  queryKey: supplierKeys.panel(supplierId, panel.key),
+  queryKey: [...supplierKeys.panel(supplierId, panel.key), panel.view],
   queryFn: ({ signal }) => getSupplierPanel(supplierId, panel, signal),
 })
 
