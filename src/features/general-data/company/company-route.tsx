@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
 import { selectRestoreDesktopWindow, useDesktopWindowStore } from "@/shared/ui/desktop-window-store"
 import { ErpDataDialog } from "@/shared/ui/erp-data-dialog"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Spinner } from "@/shared/ui/spinner"
 import { AccessError } from "../users/components/directory-controls"
 import { WebAccessGate } from "../users/components/web-access-gate"
@@ -77,6 +78,8 @@ function CompanyWorkWindow({ contextual }: { contextual: boolean }) {
     }
   }
 
+  if (query.isPending) return <PageLoadingSkeleton />
+
   return <>
     <ErpDataDialog title="Datos de la empresa" windowId="general-data-company" keepMounted primary
       description="Configuración, periodos de captura y datos de sistema" defaultWidth={960} defaultHeight={690} fillHeight
@@ -102,7 +105,6 @@ function CompanyWorkWindow({ contextual }: { contextual: boolean }) {
             </div>
           </aside>
           <div className="min-h-0 min-w-0 px-0.5 @2xl:overflow-y-auto" aria-label="Ficha de la empresa" tabIndex={0}>
-            {query.isPending && <p role="status"><Spinner /> Consultando empresa</p>}
             {query.error && <AccessError error={query.error} retry={() => void query.refetch()} />}
             {notice && <p role="status" className="mb-2 text-primary">{notice}</p>}
             {integration && <Alert className="mb-2"><AlertDescription>{integrationNotices[integration]}

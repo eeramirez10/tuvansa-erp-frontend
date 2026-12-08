@@ -1,7 +1,8 @@
 import { QueryClientProvider, useQuery } from "@tanstack/react-query"
 import { useLayoutEffect, useRef, useState } from "react"
-import { Outlet, useLocation, useMatch } from "react-router"
+import { useLocation, useMatch } from "react-router"
 import { getCompanyQueryClient, queryClient } from "@/app/providers/query-client"
+import { PageNavigationOutlet } from "@/app/router/page-navigation-outlet"
 import { paths } from "@/app/router/paths"
 import { ProscaiMenu } from "@/features/general-data/users/components/proscai-menu"
 import { ActiveCompany } from "@/features/startup/multicia/active-company"
@@ -76,7 +77,7 @@ function CompanyLayout({ company }: { company: CompanyContext }) {
       </header>
       <main className="@container/erp flex w-full min-w-0 flex-1 flex-col p-2">
         <DesktopWindowArea insets={compact ? windowInsets : null}>
-          <Outlet />
+          <PageNavigationOutlet />
         </DesktopWindowArea>
       </main>
       <DesktopWindowTaskbar ref={taskbarRef} />

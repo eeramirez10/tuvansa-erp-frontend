@@ -5,8 +5,10 @@ import { paths } from "@/app/router/paths"
 import { WebAccessGate } from "@/features/general-data/users/components/web-access-gate"
 import { AccessError } from "@/features/general-data/users/components/directory-controls"
 import type { WebSession } from "@/features/general-data/users/model"
+import { useInitialPageLoading } from "@/shared/hooks/use-initial-page-loading"
 import { Button } from "@/shared/ui/button"
 import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Spinner } from "@/shared/ui/spinner"
 import { MovementTypeForm } from "./components/movement-form"
 import { MovementSearch } from "./components/movement-search"
@@ -28,6 +30,7 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
   const valid = movementId === undefined || (/^[1-9]\d*$/.test(movementId) && Number.isSafeInteger(id))
   const filters = actions.search && id ? readMovementFilters(params) : initialFilters
   const detail = useQuery({ ...movementDetailOptions(id, filters), enabled: valid })
+  const pageLoading = useInitialPageLoading(valid && detail.isPending)
   const record = detail.isError ? undefined : detail.data ?? undefined
 
   const select = (id: number, selection: MovementFilters) => void navigate(movementPath(id, selection))
@@ -66,6 +69,8 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
     setNotice("")
     step.mutate({ id: record.id, direction })
   }
+
+  if (pageLoading) return <PageLoadingSkeleton />
 
   return <ErpDataDialog title="Tipos de movimiento" description="Ficha del catálogo de tipos de movimiento"
     windowId="general-data-movement-types" defaultWidth={940} defaultHeight={690} fillHeight keepMounted primary

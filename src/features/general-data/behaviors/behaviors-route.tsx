@@ -6,7 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useNavigate, useSearchParams } from "react-router"
 import { paths } from "@/app/router/paths"
 import { apiErrorCode } from "@/shared/api/api-error"
+import { useInitialPageLoading } from "@/shared/hooks/use-initial-page-loading"
 import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Spinner } from "@/shared/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table"
 import { AccessError } from "../users/components/directory-controls"
@@ -77,6 +79,7 @@ function BehaviorsWindow() {
   const valid = filters.length === 0 || (filters.length === 1 && module !== undefined)
   const query = useQuery({ ...behaviorOptions(module), enabled: valid })
   const checking = query.isPending || query.fetchStatus !== "idle"
+  const pageLoading = useInitialPageLoading(valid && query.isPending)
   const pendingModules = query.data?.pendingModules ?? []
   const pendingCoverage = module ? pendingModules.filter(item => item === module) : pendingModules
   const settings: Record<number, WebBehaviorSetting | undefined> = {
@@ -85,6 +88,8 @@ function BehaviorsWindow() {
     109: query.data?.purchaseOrderRetention,
   }
 
+  if (pageLoading) return <PageLoadingSkeleton />
+
   return (
     <ErpDataDialog title="Comportamientos" description="Configuración de México" windowId={behaviorWindowId}
       primary keepMounted fillHeight defaultWidth={780} defaultHeight={560}
@@ -92,8 +97,8 @@ function BehaviorsWindow() {
       <ErpDataDialogBody className="flex min-h-0 flex-1 flex-col gap-2 bg-card p-2 text-xs">
         {!valid && <p role="alert">El módulo indicado no es válido.</p>}
         {valid && checking && <p role="status" className="flex items-center gap-2"><Spinner />Consultando comportamientos</p>}
-        {valid && !checking && query.isError && <AccessError error={query.error} retry={() => void query.refetch()} />}
-        {valid && !checking && query.isSuccess && <>
+        {valid && query.isError && <AccessError error={query.error} retry={() => void query.refetch()} />}
+        {valid && query.data && <>
           <p className="font-medium">{module ? behaviorModuleLabel(module) : "Todos los módulos"}</p>
           {pendingCoverage.length > 0 && <p className="text-muted-foreground">
             {module

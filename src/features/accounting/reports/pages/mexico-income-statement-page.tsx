@@ -16,6 +16,7 @@ import { Button } from "@/shared/ui/button"
 import { DesktopWindowIdentity } from "@/shared/ui/desktop-window-context"
 import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
 import { Input } from "@/shared/ui/input"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
 import { Spinner } from "@/shared/ui/spinner"
 
@@ -67,7 +68,7 @@ function MexicoWorkspace({options,onFormatChange}:{options:MexicoIncomeStatement
 }
 export function MexicoIncomeStatementPage({onFormatChange}:Props) {
   const options=useQuery(mexicoIncomeStatementOptionsQuery())
-  if (options.isPending) return <p role="status" className="flex items-center gap-2"><Spinner/>Cargando ejercicio de México…</p>
+  if (options.isPending) return <PageLoadingSkeleton />
   if (options.isError) return <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(options.error)}</AlertDescription><Button size="sm" onClick={()=>void options.refetch()}>Reintentar</Button></Alert>
   return <MexicoWorkspace options={options.data} onFormatChange={onFormatChange}/>
 }
