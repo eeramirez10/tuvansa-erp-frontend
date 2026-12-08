@@ -1,6 +1,7 @@
 import { createBrowserRouter, redirect } from "react-router"
 
 import { ErpLayout } from "@/app/layouts/erp-layout"
+import { PageNavigationOutlet } from "@/app/router/page-navigation-outlet"
 import { RootErrorBoundary } from "@/app/router/root-error-boundary"
 import { RouteLoadingFallback } from "@/app/router/route-loading-fallback"
 import { paths } from "@/app/router/paths"
@@ -10,22 +11,25 @@ import { catalogLinks } from "@/features/general-data/catalogs/model"
 
 export const router = createBrowserRouter([
   {
-    path: paths.signIn,
-    ErrorBoundary: RootErrorBoundary,
-    lazy: () => import("@/features/general-data/users/sign-in-route"),
-  },
-  {
-    path: paths.activateAccount,
-    ErrorBoundary: RootErrorBoundary,
-    lazy: () => import("@/features/general-data/users/activation-route"),
-  },
-  {
-    path: paths.startup,
+    element: <PageNavigationOutlet standalone />,
     ErrorBoundary: RootErrorBoundary,
     HydrateFallback: RouteLoadingFallback,
-    middleware: [requireWebSession],
-    loader: () => null,
-    lazy: () => import("@/features/startup/multicia/startup-route"),
+    children: [
+      {
+        path: paths.signIn,
+        lazy: () => import("@/features/general-data/users/sign-in-route"),
+      },
+      {
+        path: paths.activateAccount,
+        lazy: () => import("@/features/general-data/users/activation-route"),
+      },
+      {
+        path: paths.startup,
+        middleware: [requireWebSession],
+        loader: () => null,
+        lazy: () => import("@/features/startup/multicia/startup-route"),
+      },
+    ],
   },
   {
     Component: ErpLayout,

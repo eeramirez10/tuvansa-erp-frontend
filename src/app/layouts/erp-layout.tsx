@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react"
-import { Outlet, useLocation, useMatch } from "react-router"
+import { useLocation, useMatch } from "react-router"
+import { PageNavigationOutlet } from "@/app/router/page-navigation-outlet"
 import { paths } from "@/app/router/paths"
 import { ProscaiMenu } from "@/features/general-data/users/components/proscai-menu"
 
@@ -55,7 +56,7 @@ export function ErpLayout() {
       </header>
       <main className="@container/erp flex w-full min-w-0 flex-1 flex-col p-2">
         <DesktopWindowArea insets={compact ? windowInsets : null}>
-          <Outlet />
+          <PageNavigationOutlet />
         </DesktopWindowArea>
       </main>
       <DesktopWindowTaskbar ref={taskbarRef} />

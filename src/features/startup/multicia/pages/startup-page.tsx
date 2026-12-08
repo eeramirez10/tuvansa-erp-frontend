@@ -11,6 +11,7 @@ import {
 import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
 import { Card, CardContent, CardHeader } from "@/shared/ui/card"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import {
   Table,
   TableBody,
@@ -55,7 +56,7 @@ function CompanySelection() {
         <h1 id="startup-title" className="text-sm font-semibold">Selección de multicía</h1>
       </CardHeader>
       <CardContent className="grid gap-2">
-        {companies.isPending && <p role="status">Cargando compañías…</p>}
+        {companies.isPending && <PageLoadingSkeleton />}
         {companies.isError && (
           <Alert variant="destructive">
             <AlertDescription>No se pudieron cargar las compañías.</AlertDescription>

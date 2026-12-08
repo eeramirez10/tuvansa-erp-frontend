@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router"
 import { paths } from "@/app/router/paths"
+import { useInitialPageLoading } from "@/shared/hooks/use-initial-page-loading"
 import { Button } from "@/shared/ui/button"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/shared/ui/alert-dialog"
 import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Spinner } from "@/shared/ui/spinner"
 import { initialDirectoryFilters, readUserFilters, userDetailOptions, userDirectoryKey, userPath, webSessionKey } from "../logic"
 import { groupIds, type DirectoryDirection, type DirectoryPosition, type DirectoryUserDetail, type SavedDirectoryUser, type WebSession } from "../model"
@@ -33,6 +35,7 @@ export function UserDirectory({ actions }: { actions: WebSession["capabilities"]
   const detail = useQuery({ ...userDetailOptions(userId ?? "", filters), enabled: Boolean(userId) })
   const user = detail.data ?? null
   const detailBusy = Boolean(userId) && detail.isPending
+  const pageLoading = useInitialPageLoading(detailBusy)
   const navigation = useMutation({
     mutationFn: (direction: DirectoryDirection) => userId ? adjacentUser(filters, userId, direction) : edgeUser(direction),
     onSuccess: (result, direction) => {
@@ -90,6 +93,8 @@ export function UserDirectory({ actions }: { actions: WebSession["capabilities"]
   const nextAvailable = !userId || (Boolean(user) && (position === undefined || (position.index !== null && position.index + 1 < position.total)))
   const searchFilters = { ...filters, offset: Math.floor((position?.index ?? 0) / filters.limit) * filters.limit }
   const activeGroup = user && groupIds.includes(user.group) ? user.group : 0
+
+  if (pageLoading) return <PageLoadingSkeleton />
 
   return (
     <ErpDataDialog title="Usuarios" description="Ficha y permisos de usuarios" windowId="general-data-users"

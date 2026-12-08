@@ -19,6 +19,7 @@ import { Input } from "@/shared/ui/input"
 import { Label } from "@/shared/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Spinner } from "@/shared/ui/spinner"
 
 const schema = z.object({ asOf: z.iso.date(), warehouse: z.string(), family: z.string(), scope: z.enum(["branch", "warehouse"]), includeUndated: z.boolean() })
@@ -133,7 +134,7 @@ function Workspace({ options }: { options: InventoryOptions }) {
 
 export function InventoryByFamilyPage() {
   const options = useQuery(inventoryReportOptionsQuery())
-  if (options.isPending) return <p role="status" className="flex items-center gap-2"><Spinner />Cargando opciones del reporte…</p>
+  if (options.isPending) return <PageLoadingSkeleton />
   if (options.isError) return <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(options.error)}</AlertDescription><Button onClick={() => void options.refetch()}>Reintentar</Button></Alert>
   return <Workspace options={options.data} />
 }

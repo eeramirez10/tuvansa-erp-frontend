@@ -19,6 +19,7 @@ import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
 import { Input } from "@/shared/ui/input"
 import { Label } from "@/shared/ui/label"
 import { ReportSelect } from "@/shared/ui/report-select"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Spinner } from "@/shared/ui/spinner"
 const schema = z.object({ from: z.iso.date(), to: z.iso.date(), branch: z.string(), agent: z.string(), customerId: z.number().int().positive().optional() })
   .refine(v => v.from <= v.to && Date.parse(v.to) - Date.parse(v.from) <= 365 * 86400000, { path: ["to"], message: "Selecciona un rango válido de hasta 366 días." })
@@ -84,7 +85,7 @@ function Workspace({ options }: { options: CollectionOptions }) {
 }
 export function CollectionCommissionsPage() {
   const options = useQuery(collectionOptionsQuery())
-  if (options.isPending) return <p role="status" className="flex items-center gap-2"><Spinner />Cargando opciones de cobranza…</p>
+  if (options.isPending) return <PageLoadingSkeleton />
   if (options.isError) return <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(options.error)}</AlertDescription><Button onClick={() => void options.refetch()}>Reintentar</Button></Alert>
   return <Workspace options={options.data} />
 }

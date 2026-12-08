@@ -18,6 +18,7 @@ import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
 import { Label } from "@/shared/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Spinner } from "@/shared/ui/spinner"
 
 type Props = { onFormatChange: (format: IncomeStatementFormat) => void }
@@ -126,7 +127,7 @@ function Workspace({ options, onFormatChange }: { options: BranchIncomeStatement
 
 export function BranchIncomeStatementsPage({ onFormatChange }: Props) {
   const options = useQuery(branchIncomeStatementOptionsQuery())
-  if (options.isPending) return <p role="status" className="flex items-center gap-2"><Spinner />Cargando opciones del reporte…</p>
+  if (options.isPending) return <PageLoadingSkeleton />
   if (options.isError) return <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(options.error)}</AlertDescription><Button size="sm" onClick={() => void options.refetch()}>Reintentar</Button></Alert>
   return <Workspace options={options.data} onFormatChange={onFormatChange} />
 }

@@ -4,7 +4,7 @@ import { Navigate, useLocation } from "react-router"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
-import { Spinner } from "@/shared/ui/spinner"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { signInPath, webSessionOptions } from "../logic"
 import type { WebSession } from "../model"
 
@@ -13,7 +13,7 @@ export function WebAccessGate({ capability, children }: {
 }) {
   const session = useQuery(webSessionOptions)
   const location = useLocation()
-  if (session.isPending) return <p className="flex items-center gap-2 p-3"><Spinner />Consultando sesión</p>
+  if (session.isPending) return <PageLoadingSkeleton />
   if (session.isError) return (
     <Alert variant="destructive">
       <AlertDescription className="flex items-center gap-2">
