@@ -305,6 +305,15 @@ con importe cero y su fecha de cierre en **Pago**.
 Cada fila muestra el total por producto y precio. **Del.** y **Al** usan
 `fromDate` y `toDate`.
 
+## Cuentas por pagar · Gastos comprados
+
+**Proveedores → Gastos comprados** usa GET
+`/api/accounts-payable/suppliers/:supplierId/expenses/purchased`.
+Cada fila acumula el importe por cuenta de gasto. La ventana muestra
+`summary.amount` y `summary.negativeAmount`. Si el histórico carece del
+vínculo al documento de compra, muestra la lista vacía, ambos totales en
+cero y el motivo en `unavailableReason`.
+
 ## Cuentas por pagar · Saldo y Paga
 
 **Paga** se habilita al seleccionar una recepción o un GA web con saldo pendiente en
