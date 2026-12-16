@@ -83,6 +83,7 @@ function InvoiceFromOrderDraft({ preview, saving, onSubmit, onClose }: {
     <form className="grid gap-2" noValidate onSubmit={handleSubmit((values) => onSubmit({
       orderNumber: preview.number,
       revision: preview.revision,
+      ...(preview.configurationVersion && { configurationVersion: preview.configurationVersion }),
       issuedAt: values.issuedAt,
       lines: preview.lines.flatMap(({ orderLineId }, index) => values.lines[index].selected
         ? [{ orderLineId, quantity: Number(values.lines[index].quantity) }]
@@ -235,7 +236,7 @@ export function InvoiceFromOrderDialog({ onClose, onCreated }: {
         {preview && !ready && <p className="text-destructive" role="status">{preview.reason || "El pedido no tiene partidas disponibles para remitir."}</p>}
         {save.isError && <p className="text-destructive" role="alert">{getApiErrorMessage(save.error)}</p>}
         {preview && ready ? (
-          <InvoiceFromOrderDraft key={`${preview.orderId}:${preview.revision}`} onClose={dismiss}
+          <InvoiceFromOrderDraft key={`${preview.orderId}:${preview.revision}:${preview.configurationVersion ?? ""}`} onClose={dismiss}
             onSubmit={submit} preview={preview} saving={save.isPending} />
         ) : (
           <div className="flex justify-end">

@@ -31,3 +31,8 @@ export async function saveMovementType(input: MovementSave): Promise<MovementRec
 export async function removeMovementType(id: number, revision: number, requestKey: string) {
   return (await apiClient.post<Response<MovementRecord>>(`${base}/${id}/actions/remove`, { revision, requestKey })).data.data
 }
+
+export async function assignMexicoOrderType(id: number, revision: number, assignmentRevision: number, requestKey: string) {
+  return (await apiClient.post<Response<MovementRecord>>(`${base}/${id}/actions/assign-mexico-order`,
+    { revision, assignmentRevision, requestKey })).data.data
+}

@@ -102,3 +102,41 @@ PROSCAI/OMNIS de German Pruebas mostró en vivo la ficha de Pedidos. El recorrid
 nativo de **Nuevo → Almacén → Captura → Comentarios** se cotejó con la evidencia
 previa de `orders-create-sql-new-version.md` del backend. La ejecución nativa
 completa y las demás combinaciones de la matriz quedan pendientes para este pase.
+
+## Tipos de movimiento de Ventas de México · 16 de diciembre de 2026
+
+La API en `127.0.0.1:3000` y Vite en `127.0.0.1:5173` sirvieron los dos
+repositorios principales en `feat/mexico-sales-movement-types`. Las
+escrituras se hicieron en PostgreSQL 17 local, bases
+`mexico_sales_catalog_qa` y `mexico_sales_catalog_qa_final`, puerto `56489`.
+Las referencias procedieron de
+la copia aislada German Pruebas, verificada por servidor y base en
+`127.0.0.1:33327`, mediante consultas de lectura.
+
+| Vista | Rol | Desarrollo aislado | Piloto |
+| --- | --- | --- | --- |
+| Tipos de movimiento | Administrador con Cambio | Playwright guardó ZQ como tipo de Pedido de México. El reintento devolvió el mismo recibo. Captura recibió 403 al intentar asignar. El catálogo rechazó FA de Pedidos por ocupar una clave de OMNIS. | Pendiente de publicación |
+| Pedido, remisión y factura de prueba | Capturista, autorizador, facturista | Playwright y las consultas de reapertura verificaron `PQ000013 → RQ00052 → FQ001201` y `ZQ000026 → ZR00101 → ZF00201`, pendientes de timbrar. Cada circuito registró dos piezas a $150 MXN, $48 de IVA, $348 de saldo, un cargo y una salida de dos piezas. La remisión y la factura conservaron el mismo ID. | Pendiente de publicación |
+| Captura y duplicación | Capturista | Se rechazó un borrador abierto con el tipo anterior. Dos guardados simultáneos obtuvieron folios distintos. Duplicar guardó `ZQ000029` y repitió el comprobante con la misma solicitud. El capturista recibió 403 al autorizar y el facturista recibió 403 al abrir las opciones de captura. | Pendiente de publicación |
+| Facturar de pedido y Tiket > Factura | Facturista con `MFACT2` y `MFACT86` | Capturista y autorizador recibieron 403 para remitir. El capturista recibió 403 para convertir. Cambio del catálogo estableció **Convertir a** en un tipo con inventario incompatible y el panel identificó el campo. Una confirmación con la vista anterior devolvió 409. Tras restaurar ZF, la conversión conservó un cargo y una salida. Los reintentos de remisión y factura devolvieron los comprobantes originales. | Pendiente de publicación |
+| Sellar con Factura Digital | Facturista | La API principal cargó la configuración privada local en modo sandbox. El proceso de QA reportó llave sandbox y folio habilitado ausentes. El ensayo llegó a factura pendiente de timbrar. | Pendiente de credenciales sandbox y de publicación |
+
+La repetición con el build final emitió
+`PQ000012 → RQ00052 → FQ001201` y
+`ZQ000026 → ZR00101 → ZF00201` en `mexico_sales_catalog_qa_final`, con
+los mismos importes y efectos. Dos asignaciones simultáneas con la misma
+revisión devolvieron un 200 y un 409.
+
+REA observó el catálogo web y los controles **Usar como tipo de pedido de
+México** y **Convertir a** en
+`ev_6b137e9c025453d7c2343edd91b92cbf96455aac0a42d9472b4240e9143b2a79`.
+Al reabrir **Tiket > Factura** observó ambos folios pendientes de timbrar,
+`FQ001201` en `ev_3740d367925c4c2c27d929596f63b876d0fbec33a6ead7495498bb3a9841d674`
+y `ZF00201` en `ev_56e88322f10aacf293b400834759997460c0406dcb150d61c93d8504f43f46f7`.
+La consulta en vivo de German Pruebas confirmó `P` en México, `FA` como
+tipo de Factura de la empresa y `FE` en **Convertir a** de `FA`. La secuencia
+nativa y los permisos se cotejaron con los procedimientos de German Pruebas
+ya exportados. La conexión directa por ODBC de 32 bits confirmó el servidor
+`33327`. El escritorio abrió German Pruebas y devolvió `SQL LOGIN-7` al
+intentar establecer la conexión DSN. Queda pendiente repetir la selección y
+la ficha de conversión en la interfaz nativa.

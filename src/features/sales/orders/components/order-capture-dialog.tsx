@@ -38,14 +38,13 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
   const queryClient = useQueryClient()
   const [companyId, setCompanyId] = useState(() => Number(sessionStorage.getItem(companySessionKey) ?? "1"))
   const options = useQuery(captureOptionsQuery(companyId))
-  const [chosenMovement, setChosenMovement] = useState("")
-  const movements = options.data?.types ?? []
-  const movement = movements.find(type => type.code === chosenMovement) ?? movements[0]
-  const pilot = options.data?.webSalesPilot === true
-  const blockLineDiscount = options.data?.blockLineDiscount === true
+  const [review, setReview] = useState<typeof options.data>()
+  const movement = (review ?? options.data)?.types[0]
+  const pilot = (review ?? options.data)?.webSalesPilot === true
+  const blockLineDiscount = (review ?? options.data)?.blockLineDiscount === true
   const warehouses = options.data?.warehouses.toSorted((a, b) =>
     Number(b.code === options.data?.defaultWarehouse) - Number(a.code === options.data?.defaultWarehouse))
-  const period = options.data?.capturePeriod
+  const period = (review ?? options.data)?.capturePeriod
   const dateLimits = { min: period?.start ?? undefined, max: period?.end ?? undefined }
   const closedPeriod = Boolean(period?.start && period.end && period.start > period.end)
   const [documentKind, setDocumentKind] = useState<"quote" | "order">("quote")
@@ -235,7 +234,12 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
     }
     saving.current = true; setError("")
     if (pilot) requestKey.current ??= crypto.randomUUID()
-    try { await mutation.mutateAsync({ ...values, documentKind: pilot ? documentKind : "quote", ...(requestKey.current && { requestKey: requestKey.current }), lines: lines.map(({productCode, quantity, price, discount, currencyId, product}) => ({productCode, quantity, price, discount, currencyId: currencyId ?? product.currencyId})) }) }
+    try {
+      await mutation.mutateAsync({ ...values, documentKind: pilot ? documentKind : "quote",
+        configurationVersion: review?.configurationVersion, ...(requestKey.current && { requestKey: requestKey.current }),
+        lines: lines.map(({productCode, quantity, price, discount, currencyId, product}) =>
+          ({productCode, quantity, price, discount, currencyId: currencyId ?? product.currencyId})) })
+    }
     catch (e) { setError(getApiErrorMessage(e)); void options.refetch() }
     finally { saving.current = false }
   })()
@@ -248,27 +252,21 @@ export function OrderCaptureDialog({ onCustomerSearch, onProductSearch, onOpenCh
         {(error || errors.length > 0 || options.isError) && <Alert variant="destructive"><AlertDescription>{error || errors.join(" · ") || getApiErrorMessage(options.error)}</AlertDescription>{options.isError && <Button size="sm" onClick={() => void options.refetch()}>Reintentar</Button>}</Alert>}
         {discard ? <div className="grid gap-2"><p>¿Descartar la captura sin guardar?</p><div className="flex gap-2"><Button size="sm" onClick={() => onOpenChange(false)}>Sí, descartar</Button><Button size="sm" variant="outline" onClick={() => setDiscard(false)}>Continuar captura</Button></div></div> : stage === "warehouse" ? <>
           <h3 className="font-semibold">Almacén</h3>
-          <DocumentBranchSelect value={companyId} onChange={value => { setCompanyId(value); setChosenMovement("") }} />
-          {movements.length > 1 && <Select value={movement?.code ?? null}
-            items={movements.map(type => ({ value: type.code, label: `${type.code} · ${type.description}` }))}
-            onValueChange={value => { if (value) setChosenMovement(value) }}>
-            <SelectTrigger aria-label="Tipo de pedido"><SelectValue /></SelectTrigger>
-            <SelectContent>{movements.map(type => <SelectItem key={type.code} value={type.code}>
-              {type.code} · {type.description}
-            </SelectItem>)}</SelectContent>
-          </Select>}
+          <DocumentBranchSelect value={companyId} onChange={setCompanyId} />
           {closedPeriod && <p role="alert">Tu periodo de captura no coincide con el de la compañía.</p>}
           {options.isPending ? <Spinner /> : <div className="max-h-72 overflow-auto border"><table className="w-full text-left"><thead><tr><th>Almacén</th><th>Descripción</th></tr></thead><tbody>{warehouses?.map(w => <tr key={w.code} className="border-t hover:bg-muted"><td colSpan={2}><button className="grid w-full grid-cols-[5rem_1fr] p-2 text-left" disabled={!movement || options.isFetching || options.isError || closedPeriod} onClick={() => {
             if (!movement) return
             const date = options.data?.defaultDate ?? localDate()
             form.reset({ ...form.getValues(), orderedAt: date, from: date, dueAt: date, typeCode: movement.code, warehouse: w.code })
+            setReview(options.data)
             setStage("capture")
           }}><span>{w.code}</span><span>{w.description}</span></button></td></tr>)}</tbody></table>{options.data?.warehouses.length === 0 && <p className="p-2">No hay almacenes disponibles.</p>}</div>}
           <Button size="sm" variant="outline" onClick={close}>Cancelar</Button>
         </> : stage === "continue" ? <>
           <p className="font-semibold">{saved?.number} guardado · {saved?.documentKind === "order" ? "Pedido" : "Cotización"} · {money(saved?.totals.total ?? 0)} {saved?.currencyId === 1 ? "DOLARES" : "PESOS"}</p>
           <p>¿Continuo?</p><div className="flex gap-2"><Button size="sm" onClick={() => {
-            requestKey.current = null; setDocumentKind("quote"); setSaved(null); setCustomer(null); setProduct(null); setLines([]); setReviewingDiscounts(false); form.reset(); lineForm.reset(); setStage("warehouse"); mutation.reset()
+            requestKey.current = null; setReview(undefined); setDocumentKind("quote"); setSaved(null); setCustomer(null); setProduct(null); setLines([]); setReviewingDiscounts(false); form.reset(); lineForm.reset(); setStage("warehouse"); mutation.reset()
+            void options.refetch()
           }}>Sí</Button><Button size="sm" variant="outline" onClick={() => { if (saved) onSaved(saved) }}>No</Button></div>
         </> : <>
           <fieldset disabled={mutation.isPending || loading} className="flex min-h-0 min-w-0 flex-1 flex-col gap-1">

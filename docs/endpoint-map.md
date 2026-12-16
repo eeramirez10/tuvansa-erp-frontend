@@ -61,6 +61,13 @@ consultar el tipo guardado. Los tipos compartidos pueden duplicarse a México.
 **Comportamientos** muestra la configuración de México. Un administrador con acceso a la pantalla puede guardar cualquiera de las 121 posiciones mediante `PATCH /general-data/behaviors/:position`, con `revision`, `override` y un `requestKey` que se reutiliza al reintentar el guardado. **Usar valor de OMNIS** envía `null`. La columna Estado indica si está pendiente la aplicación web o el cotejo con OMNIS.
 
 En **Tipos de movimiento**, **Cambio** permite editar las fichas compartidas con permiso `ECIA#4/38`. En QA, **Baja** envía el UUID de solicitud y la revisión a `POST /general-data/movement-types/:id/actions/remove` para un tipo local sin uso. La sesión expone el permiso en `capabilities.movementActions.remove`.
+
+**Usar como tipo de pedido de México** emplea el permiso de Cambio y envía el
+UUID de solicitud y las revisiones de la ficha y de la asignación a
+`POST /general-data/movement-types/:id/actions/assign-mexico-order`.
+**Nuevo pedido** y **Duplicar** toman la asignación al abrir el formulario.
+El alta conserva `configurationVersion` de las opciones revisadas y usa el
+tipo que presenta el servidor.
 **Todos** muestra las 121 posiciones en orden. Cada módulo conserva su
 selección en la URL.
 Las opciones sin filtro de módulo acreditado muestran **Solo en Todos**.
@@ -509,6 +516,11 @@ Fuera del piloto, la captura guarda una cotización y permite convertirla con Co
 | Facturación / Sumarios / Liquidación camión → Revisar liquidación | Consultar folios, partidas, almacenes, tipos de movimiento y beneficiarios, incluidos los proveedores que se darán de alta | POST `/sales/invoices/:id/summaries/truck-settlement/posting/preview` | Vista previa de una factura histórica vigente de México sin liquidar. Reutiliza el permiso `EFACT#13/76`, el archivo y las sucursales del cálculo. |
 | Facturación / Sumarios / Liquidación camión → Genera liquidación | Confirmar la revisión y mostrar folios, movimientos de cuentas por cobrar y por pagar, y los proveedores dados de alta | POST `/sales/invoices/:id/summaries/truck-settlement/posting` | Envía la revisión, la confirmación explícita y una clave de envío que se reutiliza al reintentar. El panel recupera el comprobante registrado. |
 | Tiket > Factura / Confirmar | Registrar la conversión local | POST `/sales/invoices/:id/summaries/ticket-to-invoice` | Envía la versión y conserva el UUID al reintentar la misma vista previa. Muestra el folio pendiente de timbrar y actualiza Facturación, Clientes, Pedidos e Inventarios |
+
+Facturar de pedido usa `MFACT2` y conserva `configurationVersion` de la
+vista previa al confirmar. Tiket > Factura usa `MFACT86` y muestra el destino
+de **Convertir a** de la remisión. Si la configuración cambia, la captura
+pide una vista previa actualizada.
 | Pedidos / Auxiliar | Abrir folio de la remisión | GET `/sales/orders/:id/actions/auxiliar` | Permite abrir el documento asociado en Facturación |
 | Clientes / Saldo o Movimientos | Consultar el cliente | GET `/accounts-receivable/clients/:id/balance` o `/movements` | Incluye el cargo FA en el saldo del cliente |
 | Facturación / Sellar | Abrir la ventana de una remisión web en pruebas | GET `/sales/invoices/:id/actions/seal` | Muestra el importe y la referencia de simulación si existe |

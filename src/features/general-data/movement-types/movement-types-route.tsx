@@ -12,7 +12,7 @@ import { MovementTypeForm } from "./components/movement-form"
 import { MovementSearch } from "./components/movement-search"
 import { initialFilters, movementDetailOptions, movementKey, movementPath, readMovementFilters } from "./logic"
 import type { MovementDirection, MovementEditor, MovementFilters } from "./model"
-import { adjacentMovementType, removeMovementType } from "./services/movement-types-service"
+import { adjacentMovementType, assignMexicoOrderType, removeMovementType } from "./services/movement-types-service"
 
 function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movementActions"] }) {
   const { movementId } = useParams()
@@ -22,6 +22,7 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
   const searchButton = useRef<HTMLButtonElement>(null)
   const [editor, setEditor] = useState<MovementEditor>()
   const [removing, setRemoving] = useState<{ id: number; revision: number; code: string; requestKey: string }>()
+  const [assigning, setAssigning] = useState<{ id: number; revision: number; assignmentRevision: number; code: string; requestKey: string }>()
   const [searching, setSearching] = useState(false)
   const [notice, setNotice] = useState("")
   const id = movementId ? Number(movementId) : null
@@ -29,6 +30,8 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
   const filters = actions.search && id ? readMovementFilters(params) : initialFilters
   const detail = useQuery({ ...movementDetailOptions(id, filters), enabled: valid })
   const record = detail.isError ? undefined : detail.data ?? undefined
+  const isOrderType = record?.module === 3 && (record.company === 1 || record.company === 0)
+  const isAssigned = Boolean(record && record.mexicoOrderDefault?.typeId === record.id)
 
   const select = (id: number, selection: MovementFilters) => void navigate(movementPath(id, selection))
   const remove = useMutation({
@@ -38,6 +41,15 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
       setNotice("Tipo de movimiento dado de baja.")
       void cache.invalidateQueries({ queryKey: movementKey })
       void navigate(paths.movementTypes)
+    },
+  })
+  const assign = useMutation({
+    mutationFn: ({ id, revision, assignmentRevision, requestKey }: NonNullable<typeof assigning>) =>
+      assignMexicoOrderType(id, revision, assignmentRevision, requestKey),
+    onSuccess: () => {
+      setAssigning(undefined)
+      setNotice("Tipo de pedido de México guardado.")
+      void cache.invalidateQueries({ queryKey: movementKey })
     },
   })
   const step = useMutation({
@@ -55,7 +67,7 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
     setSearching(false)
     requestAnimationFrame(() => searchButton.current?.focus())
   }
-  const busy = searching || step.isPending || Boolean(editor || removing)
+  const busy = searching || step.isPending || Boolean(editor || removing || assigning)
   const start = (next: MovementEditor) => {
     setNotice("")
     step.reset()
@@ -98,6 +110,25 @@ function MovementTypes({ actions }: { actions: WebSession["capabilities"]["movem
         {step.error && <AccessError error={step.error} retry={() => step.variables && step.mutate(step.variables)} />}
         {detail.data === null && !editor && <p>No hay tipos de movimiento disponibles.</p>}
         {notice && <p role="status" className="text-primary">{notice}</p>}
+        {isOrderType && !editor && !assigning && (isAssigned
+          ? <p className="text-primary">Tipo de pedido de México</p>
+          : actions.edit && <div><Button variant="outline" disabled={busy || detail.isFetching} onClick={() => {
+            setNotice("")
+            assign.reset()
+            setAssigning({ id: record.id, revision: record.revision, assignmentRevision: record.mexicoOrderDefault?.revision ?? 0,
+              code: record.code, requestKey: crypto.randomUUID() })
+          }}>Usar como tipo de pedido de México</Button></div>)}
+        {assigning && <div className="grid gap-2 rounded-md border p-2">
+          <p>¿Usar {assigning.code} en las nuevas capturas de Pedido de México?</p>
+          {assign.error && <AccessError error={assign.error} />}
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" disabled={assign.isPending} onClick={() => {
+              setAssigning(undefined)
+              void detail.refetch()
+            }}>Cancelar</Button>
+            <Button disabled={assign.isPending} onClick={() => assign.mutate(assigning)}>Confirmar asignación</Button>
+          </div>
+        </div>}
         {removing && <div className="grid gap-2 rounded-md border p-2">
           <p>¿Dar de baja el tipo {removing.code}?</p>
           {remove.error && <AccessError error={remove.error} />}

@@ -103,6 +103,7 @@ export type InvoiceFromOrderPreview = {
   fiscalStart: string | null
   fiscalEnd: string | null
   invoiceType?: string | null
+  configurationVersion?: string | null
   creditNoteType?: string | null
   defaults: { issuedAt: string | null }
   lines: Array<{
@@ -119,6 +120,7 @@ export type InvoiceFromOrderPreview = {
 }
 
 export type CreateInvoiceFromOrderInput = {
+  configurationVersion?: string
   orderNumber: string
   requestKey: string
   revision: number

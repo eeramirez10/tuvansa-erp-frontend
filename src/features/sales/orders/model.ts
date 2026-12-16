@@ -76,7 +76,7 @@ export type Order = {
 export type OrderDuplicatePreview = {
   order: { id: number; number: string }
   summary: {
-    revision: string; orderedAt: string; customer: Order["customer"]; warehouse: string;
+    revision: string; orderedAt: string; customer: Order["customer"]; warehouse: string; typeCode?: string;
     branch: number; agent: string; currency: "PESOS" | "DOLARES"; total: number
   }
   items: Array<{ productCode: string; description: string; quantity: number; unit: string }>

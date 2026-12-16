@@ -55,6 +55,7 @@ export function OrderDuplicateDialog({ order, onOpenChange, onSaved }: Props) {
             <div><dt>Fecha</dt><dd>{data.summary.orderedAt}</dd></div>
             <div><dt>Cliente</dt><dd>{data.summary.customer.code} · {data.summary.customer.name}</dd></div>
             <div><dt>Almacén</dt><dd>{data.summary.warehouse}</dd></div>
+            {data.summary.typeCode && <div><dt>Tipo de pedido</dt><dd>{data.summary.typeCode}</dd></div>}
             <div><dt>Sucursal</dt><dd>{data.summary.branch}</dd></div>
             <div><dt>Agente</dt><dd>{data.summary.agent}</dd></div>
           </dl>
