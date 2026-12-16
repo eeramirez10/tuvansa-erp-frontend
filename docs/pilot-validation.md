@@ -256,11 +256,38 @@ aislada. Se comprobó el saldo de $58 MXN, IVA de $8 MXN, una salida de
 una pieza y un cargo. REA observó los vínculos y el estado **Pendiente de
 timbrar** en `ev_5b4465c4afa4682941214c1a6cab26e1de0a29c565c3be9b75c7cd2f6f0c947f`.
 El intento de iniciar sesión en la URL del piloto con la credencial
-guardada devolvió 401. La consulta autenticada en la URL queda pendiente
-de una sesión válida.
+guardada devolvió 401 durante la preparación. La comprobación posterior
+usó el inicio de sesión manual del operador.
 
 El histórico PostgreSQL del piloto muestra los mayores sufijos
 `22084` para `P`, `64184` para `FA` y `86197` para `FE`. Para
 activar esas series nativas se necesita el cierre de emisión en OMNIS y
-la confirmación de los consecutivos por Operación. Queda por confirmar
-qué circuito se habilita en la publicación solicitada.
+la confirmación de los consecutivos por Operación.
+
+### Publicación de PQ → RQ → FQ
+
+Se publicó en el piloto la API `e46d71e289851ba489034534dd3ba6e214f93c03`
+con la imagen registrada arriba. Docker confirmó el estado saludable y
+la coincidencia de la configuración de la aplicación con la versión
+anterior. Firebase publicó la versión `58f214571d71f66d` de Hosting con
+el código de frontend `59b3cb6e54efe02a3cf5ca87869db5208686266e`.
+Playwright verificó el hash SHA-256 de `index-rxXvQOcu.js`
+(`fab36071e77d805269e98a7f334f4c4c6398fc59fc53bb47bc10a69c6360eb8c`)
+y la respuesta 200 de la API del piloto.
+
+La sesión manual de un usuario del grupo `16` abrió Pedidos en México.
+REA registró el acceso en
+`ev_5d403c1e76178149bce78ee2c647fa058cd40f84a3193fe5848e4f025468ac13`.
+En Chrome visible, Playwright reabrió `PQ000003` con su partida y el
+almacén `15`. **Nuevo pedido** permitió seleccionar ese almacén y
+mostró el tipo `PQ` y el folio propuesto `PQ000004`. La fecha propuesta
+fue el 16 de diciembre de 2026, dentro del periodo efectivo para la
+sesión, del 1 de enero al 31 de diciembre de 2026. REA observó la ficha
+y el formulario abierto en
+`ev_6a6861e21ccfe82732e43539fa8c77c13693694ec0c2c63c4c5f4423ac356d5d`.
+
+Las comprobaciones en la URL publicada fueron de consulta y apertura de
+captura. La prueba completa de los vínculos `PQ → RQ → FQ` se hizo en
+la base aislada con `PQ000014 → RQ00053 → FQ001202`. El piloto conserva
+`tuvansa_erp` y el folio emitido `PQ000003`. El timbrado sigue fuera de
+la aceptación de esta fase.
