@@ -9,7 +9,7 @@
 
 ## Flujo Git
 
-- Crea una rama por módulo o cambio independiente y usa commits enfocados.
+- Parte de `development`. Crea una rama por módulo o cambio independiente y usa commits enfocados.
 - Indica al usuario cuando detectes una oportunidad para abrir otra rama.
 - No mezcles a `main` ni publiques `main` hasta recibir una indicación expresa.
 - No agregues `.firebase/`, `.firebaserc` ni `firebase.json` salvo autorización específica; actualmente son archivos locales del usuario.
@@ -57,20 +57,22 @@
 - Verifica rutas por acceso directo y navegación del encabezado.
 - Comprueba estados de carga, error, vacío, paginación y scroll.
 - No incluyas secretos, `.env`, capturas con datos sensibles ni artefactos de build.
+- Prueba altas, cambios y bajas en la web real con cuentas existentes y sus permisos efectivos. Usa `tuvansa_erp_local` para desarrollo y `tuvansa_erp` en Ubuntu para piloto y producción. Está prohibido crear bases, copias o cuentas de QA para estas pruebas.
+- Para corregir un documento de la prueba, usa la acción que corresponde en OMNIS y verifica sus efectos. Cuando el usuario pida guardar en el piloto abierto, usa esa misma sesión y base y confirma el folio al reabrirlo.
 
 ## Paridad entre desarrollo y el piloto
 
 - Cada flujo disponible en desarrollo debe poder probarse de principio a fin en la URL del piloto. Esto aplica a todos los módulos y abarca altas, cambios, consultas, búsquedas, autorizaciones, cancelaciones y bajas donde correspondan, incluidos los permisos, validaciones y efectos sobre documentos relacionados.
-- Parte de `integrate/erp-consolidado` en frontend y API. Conserva los cambios locales pendientes y comprueba que el piloto sirve las revisiones exactas de ambos repositorios que se validaron en desarrollo.
+- Valida en desarrollo y coordina el merge a `development` en frontend y API. Preserva los cambios locales pendientes. Tras el merge despliega inmediatamente la API por SSH en Ubuntu y publica el frontend en Firebase en el mismo pase. Comprueba que la URL pública sirve el código validado.
 - Completa la [matriz de pase al piloto](docs/pilot-validation.md) con Playwright y REA. Una acción que funciona en desarrollo y falla en el piloto deja el pase pendiente.
-- Durante esta fase conserva la base actual del piloto y sus folios. Reserva el reinicio de la base para la salida definitiva a producción, con respaldo y en la ventana autorizada.
+- Conserva la base oficial del piloto y sus folios durante cada pase.
 
 ## Continuidad REA en otra instalación
 
-- Haz las validaciones de PROSCAI/OMNIS del ERP siempre en **German Pruebas**. Para el cotejo visual, abre directamente `C:/PROSCAI/proscai_German - pruebas.LBR` o continúa la sesión que ya tenga cargado ese archivo. Así se evita el aviso de clave de apertura de la copia. Verifica el LBR, la ventana y la conexión. Reserva las pruebas de escritura para la copia aislada.
+- Haz todas las validaciones de PROSCAI/OMNIS con `C:/PROSCAI/proscai_German - pruebas.LBR` y su conexión existente. Abre esa biblioteca directamente o continúa la sesión que ya la tenga cargada. Verifica el LBR, la ventana y la conexión. Realiza allí las escrituras autorizadas mediante los controles nativos.
 - En la ventana **Usuario** de ese LBR, pulsa **Cancelar** para abrir **Seleccion de multicia**. Para cotejar México, haz doble clic en **MEXICO**.
 
 - Comenzar por [docs/REA-START-HERE.md](docs/REA-START-HERE.md) y la skill del repositorio `.agents/skills/proscai-web-rea/SKILL.md`.
 - Localizar el backend y su guía REA para inventario, captura de SQL y contratos. Las skills de ese repositorio no requieren OMNIS Studio; observar runtime y servidor de datos.
 - No asumir que el clon contiene cambios locales del otro equipo, capturas ni PDFs/Excel. Revalidar base, permisos, coordenadas y registros en el servidor nuevo.
-- Antes de abrir Pedidos con una URL Neon nueva, verificar destino y autorización de inicialización: incluso una lectura puede aplicar migraciones del overlay.
+- Antes de abrir Pedidos, confirma el destino oficial y los permisos vigentes. La primera consulta puede aplicar migraciones de PostgreSQL.

@@ -3,8 +3,13 @@
 Registra la fecha, la URL del piloto, el SHA completo de la API y del frontend
 validados en desarrollo y la revisión de Docker y Hosting que realmente atiende
 la URL. Comprueba el directorio y la rama de los procesos locales en 3000 y 5173
-y la URL de API desde el navegador. Confirma que se conserva la base del piloto
-y verifica el origen de la configuración privada de Factura Digital en la API.
+y la URL de API desde el navegador. Usa `tuvansa_erp_local` para desarrollo
+y `tuvansa_erp` para el piloto en Ubuntu. Verifica el origen de la
+configuración privada de Factura Digital en la API.
+
+Valida en desarrollo antes del merge a `development`. Después del merge,
+despliega inmediatamente la API por SSH en Ubuntu y publica el frontend en
+Firebase en el mismo pase. Confirma las revisiones desde la URL pública.
 
 ## Matriz por módulo, acción, rol y multicía
 
@@ -58,10 +63,11 @@ que todavía se requiera en el candidato.
   REA para registrar la ruta, el control visible, la respuesta de red y el
   resultado observado. Guarda referencias a la evidencia y evita exponer datos
   sensibles en reportes, trazas o capturas versionadas.
-- Para altas y cambios, guarda y vuelve a consultar por clave o folio en una
-  ficha nueva. Para cancelaciones y bajas, usa un registro de prueba y consulta
-  el nuevo estado junto con movimientos de inventario, saldos, pólizas y demás
-  vínculos que cambien. Comprueba también los casos permitidos y bloqueados por
+- Haz las pruebas de escritura en las dos bases web oficiales con cuentas
+  existentes. Para altas y cambios, guarda y reabre por clave o folio. Para
+  corregir la prueba, usa la acción de Cambio, Baja o Cancelar correspondiente
+  en OMNIS y consulta el nuevo estado, los movimientos, saldos, pólizas y
+  documentos relacionados. Comprueba los casos permitidos y bloqueados por
   permisos, comportamientos, fecha, almacén, tipo o conversión.
 - Para Factura Digital, coteja el proveedor sandbox, el folio autorizado y un
   resultado persistido que se pueda volver a consultar. En el ERP, comprueba
