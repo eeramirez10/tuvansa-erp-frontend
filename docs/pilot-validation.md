@@ -137,12 +137,18 @@ La consulta en vivo de German Pruebas confirmó `P` en México, `FA` como
 tipo de Factura de la empresa y `FE` en **Convertir a** de `FA`. La secuencia
 nativa y los permisos se cotejaron con los procedimientos de German Pruebas
 ya exportados. La conexión directa por ODBC de 32 bits confirmó el servidor
-`33327`. El escritorio abrió German Pruebas y devolvió `SQL LOGIN-7` al
-intentar establecer la conexión DSN. Queda pendiente repetir la selección y
-la ficha de conversión en la interfaz nativa.
+`33327`. El primer intento de abrir el escritorio contra esa copia devolvió
+`SQL LOGIN-7` al establecer la conexión DSN.
 
 Para el cotejo visual, el operador abrió directamente
 `C:/PROSCAI/proscai_German - pruebas.LBR`. Se confirmó el archivo cargado
 en OMNIS y la conexión local en el puerto `3306`. La sesión llegó a
-**Usuario** sin el aviso de clave de apertura. Esta sesión se usa sólo
-para observación. Las escrituras de prueba se ejecutan en la base aislada.
+**Usuario** sin el aviso de clave de apertura. En esa ventana, **Cancelar**
+mostró **Seleccion de multicia**. Un doble clic en **MEXICO** abrió TUVANSA
+con UBI 0. **Proscai → Datos Generales** mostró `FA` en **Factura**.
+En **Datos generales → Catalogos → Tipos de movimiento**, **Encuentra**
+abrió la ficha `FA` con **Convertir a** igual a `FE`, IVA normal de
+16 %, salida de inventario y cargo a cuentas por cobrar. La observación
+se hizo desde Win32. Las capturas privadas están en el backend bajo
+`captures/ui/20261216-german-visual-*`. Las escrituras de prueba se
+ejecutaron en la base aislada.
