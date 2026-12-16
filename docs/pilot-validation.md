@@ -152,3 +152,93 @@ abrió la ficha `FA` con **Convertir a** igual a `FE`, IVA normal de
 se hizo desde Win32. Las capturas privadas están en el backend bajo
 `captures/ui/20261216-german-visual-*`. Las escrituras de prueba se
 ejecutaron en la base aislada.
+
+## Candidato para Ventas México · 16 de diciembre de 2026
+
+Las ramas locales `release/mexico-sales-pq-rq-fq` integran las revisiones
+validadas de Ventas México con las revisiones activas del piloto. Los dos
+historiales parten de `integrate/erp-consolidado`. Incorporar las revisiones
+del piloto conserva el alcance por sucursal, el histórico PostgreSQL y la
+carga de pantallas de la versión publicada.
+
+| Componente | Rama de Ventas validada | Piloto observado | Código del candidato |
+| --- | --- | --- | --- |
+| API | `a19cc279bca3c1fd13dd33298ee2162b819de326` | `5b807a684fb3809ce977a4766d826d10a4ba15cd` | `e46d71e289851ba489034534dd3ba6e214f93c03` |
+| Frontend | `2ff29becbf46b61b1df0c2a932ab0e87ccbffad4` | `0652a2d46100a59ce18bb04a7ac4f9124154c76b` | `59b3cb6e54efe02a3cf5ca87869db5208686266e` |
+
+El build del candidato frontend generó `index-rxXvQOcu.js` para la
+configuración de Hosting del piloto.
+
+El contenedor activo está saludable. Su imagen tiene ID
+`sha256:1636d8b57dc7809433e6955266087fa2390de435a343cceae548b0e11334aa1d`.
+Firebase confirmó la versión de Hosting `3f9110dc2f5003e4` en el canal
+`live`. Playwright y REA comprobaron desde el piloto que `/pedidos`
+redirige a `/ingresar`, carga `index-D-8zSemF.js` y consulta
+`/tuvansa-erp-api/api/session` con respuesta 200.
+Evidencia REA `ev_98c6da434a113bbbbbac6a74a9985c04aa728f5bc5a75dcd53bdd976cee3a2e3`.
+
+### Configuración activa en el piloto
+
+La conexión desde la API activa confirmó PostgreSQL 17 en `tuvansa_erp`
+mediante una transacción de sólo lectura. La API lee el histórico desde
+`omnis_history` y usa el esquema `tuvansa` para los datos web. México tiene
+almacén `15`, validado en el catálogo y en el pedido existente `PQ000003`.
+La captura y el ejercicio comparten el inicio del 1 de enero de 2025 y
+ambos terminan el 31 de diciembre de 2026. La fecha del cotejo está dentro
+del periodo. El tipo de factura de Empresa sigue siendo `FA` y el circuito
+de prueba usa `PQ → RQ → FQ`.
+
+| Serie | Módulo | Ancho total | Consecutivo del catálogo | Mayor folio web | Folio siguiente según la lectura | Convierte a |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PQ` | Pedidos | 8 | 2 | `PQ000003` | `PQ000004` | `RQ` |
+| `RQ` | Facturación | 8 | 2 | Sin folios | `RQ000003` | `FQ` |
+| `FQ` | Facturación | 8 | 4 | Sin folios | `FQ000005` | — |
+
+La lectura de `FPENC`, `FDOC` y `FTIPMV` del histórico activo no encontró
+folios ni tipos nativos de esas series. Los tres folios siguientes se
+calcularon sin reservarlos. `RQ` y `FQ` tienen IVA de 16 %, salida de
+inventario y cargo a cuentas por cobrar. La API activa habilita el
+circuito web con `PQ`. El piloto aún no tiene las tablas web de asignación
+de tipo de pedido, remisión y conversión. Verifica la aplicación de sus
+migraciones sobre la misma base durante el pase autorizado.
+
+| Acción | Permiso efectivo | Grupo 16 | Grupo 0 |
+| --- | --- | --- | --- |
+| Capturar pedido | `WEB_SALES_MX_CAPTURE` | Sí | No |
+| Autorizar pedido | `MPED5` | Sí | Sí |
+| Facturar de pedido | `MFACT2` | Sí | Sí |
+| Tiket > Factura | `MFACT86` | No | Sí |
+| Duplica y Cambio de tipo de movimiento | `ECIA#4/37`, `ECIA#4/38` | No | Sí |
+
+La revisión de permisos combinó la matriz nativa, los permisos web de
+grupo y el acceso a México de las dos cuentas web activas con contraseña
+configurada. El recorrido del piloto requiere que un usuario del grupo
+`0` haga la conversión. El grupo `16` puede capturar, autorizar y generar
+la remisión. Sus fechas límite de captura incluyen el día del cotejo.
+
+### Verificación y estado del pase
+
+| Acción | Desarrollo aislado | URL piloto |
+| --- | --- | --- |
+| Crear, autorizar, asignar y remitir el pedido | Conforme. Playwright verificó el circuito y los rechazos por rol. | Pendiente en el candidato publicado. |
+| Convertir y reabrir pedido, remisión y factura | Conforme. `PQ000012 → RQ00052 → FQ001201` y `ZQ000026 → ZR00101 → ZF00201`. Cada factura quedó pendiente de timbrar y conservó el ID de la remisión, el IVA de $48 MXN, el saldo de $348 MXN, una salida de dos piezas y un solo cargo. | Pendiente comprobar los vínculos desde la URL tras el pase. |
+| Folios y cambios de tipo | Conforme. Playwright verificó reintentos, asignación, rechazo del borrador con configuración anterior y guardados concurrentes con folios distintos. | Tipos, conversiones, permisos y consecutivos cotejados en lectura. |
+| Sellar | La API principal cargó su `.env` privado en modo sandbox, con la emisión deshabilitada. | El contenedor activo está en sandbox. La credencial sandbox y el folio `FQ` habilitado faltan. La verificación de UUID y XML queda fuera de la aceptación del pase. |
+
+Los puertos `3000` y `5173` usaron los repositorios principales en las
+ramas del candidato. Los dos circuitos pasaron en
+`mexico_sales_catalog_qa_release` con las referencias MySQL aisladas de
+German Pruebas, puerto `33327`, y se repitieron con los mismos folios en
+`mexico_sales_catalog_qa_release_pg` con el histórico PostgreSQL de QA
+y el acceso por sucursal activado, como en el piloto. Ambas bases de
+escritura estuvieron en PostgreSQL local, puerto `56489`, con el almacén
+`01` de sus respectivas copias. REA observó
+**Tiket > Factura**, sus tres vínculos y **Pendiente de timbrar** en
+`ev_7d9a24c2f10e63af5c5a7a271ea4ff4d34f8e957b0ea6da5706bf06f205fe876`.
+El cotejo visual nativo se respalda en la evidencia de German Pruebas
+registrada arriba.
+
+La API pasó lint, build y 566 pruebas. El frontend pasó lint, typecheck
+y build, que reportó el aviso de tamaño de los paquetes de Excel y PDF.
+La publicación coordinada está pendiente de indicación expresa. El
+piloto conserva sus revisiones, base y folios actuales.
