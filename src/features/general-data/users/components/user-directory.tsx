@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router"
+import { queryClient as sessionClient } from "@/app/providers/query-client"
 import { paths } from "@/app/router/paths"
 import { Button } from "@/shared/ui/button"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/shared/ui/alert-dialog"
@@ -65,7 +66,7 @@ export function UserDirectory({ actions }: { actions: WebSession["capabilities"]
 
   function refreshAccess() {
     void queryClient.invalidateQueries({ queryKey: userDirectoryKey })
-    void queryClient.invalidateQueries({ queryKey: webSessionKey })
+    void sessionClient.invalidateQueries({ queryKey: webSessionKey })
   }
 
   function saved(record: SavedDirectoryUser) {

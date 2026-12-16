@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router"
-import { redirect } from "react-router"
-import { queryClient } from "@/app/providers/query-client"
+import { redirect, useParams } from "react-router"
+import { getCompanyQueryClient } from "@/app/providers/query-client"
 import { paths } from "@/app/router/paths"
 import {
   firstInvoiceQueryOptions,
@@ -8,10 +8,13 @@ import {
   invoiceQueryOptions,
 } from "@/features/sales/invoicing/logic"
 import { InvoiceCatalogPage } from "@/features/sales/invoicing/pages/invoice-catalog-page"
+import { Alert, AlertDescription } from "@/shared/ui/alert"
 
 export async function loader({ params }: LoaderFunctionArgs) {
+  const queryClient = getCompanyQueryClient()
   if (params.invoiceId === undefined) {
     const invoice = await queryClient.ensureQueryData(firstInvoiceQueryOptions())
+    if (!invoice) return null
     queryClient.setQueryData(invoiceKeys.detail(invoice.id), invoice)
     return redirect(paths.salesInvoice(invoice.id))
   }
@@ -25,5 +28,8 @@ export async function loader({ params }: LoaderFunctionArgs) {
 }
 
 export function Component() {
-  return <InvoiceCatalogPage />
+  const { invoiceId } = useParams()
+  return invoiceId
+    ? <InvoiceCatalogPage />
+    : <Alert><AlertDescription>No hay facturas disponibles para esta sucursal.</AlertDescription></Alert>
 }

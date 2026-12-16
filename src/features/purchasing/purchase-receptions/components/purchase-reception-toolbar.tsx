@@ -5,6 +5,7 @@ import Edit02Icon from "@hugeicons/core-free-icons/Edit02Icon"
 import FileAddIcon from "@hugeicons/core-free-icons/FileAddIcon"
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { ErpModuleToolbarPortal } from "@/features/workspace/components/erp-module-toolbar-portal"
 import { Button } from "@/shared/ui/button"
 import { Separator } from "@/shared/ui/separator"
@@ -29,15 +30,16 @@ export function PurchaseReceptionToolbar({ disabled, hasReception, canCreate, on
   onNext: () => void
   onCancel?: () => void
 }) {
+  const readOnly = useReadOnlyCompany()
   return (
     <ErpModuleToolbarPortal><div aria-label="Navegación de recepciones" className="flex items-center gap-1" role="toolbar">
       <Tool disabled={disabled || !hasReception} icon={ArrowLeft01Icon} label="Recepción anterior" onClick={onPrevious} />
       <Tool disabled={disabled} icon={Search01Icon} label="Buscar recepción" onClick={onSearch} />
       <Tool disabled={disabled || !hasReception} icon={ArrowRight01Icon} label="Recepción siguiente" onClick={onNext} />
       <Separator className="mx-0.5 h-5" orientation="vertical" />
-      <Tool disabled={!canCreate} icon={FileAddIcon} label="Nueva recepción" onClick={onCreate} />
-      <Button onClick={onGeneralExpenses} size="sm" type="button" variant="outline">Gastos múltiples</Button>
-      <Tool disabled={disabled || !onCancel} icon={Delete01Icon} label="Eliminar recepción" onClick={onCancel} />
+      <Tool disabled={readOnly || !canCreate} icon={FileAddIcon} label="Nueva recepción" onClick={onCreate} />
+      <Button disabled={readOnly} onClick={onGeneralExpenses} size="sm" type="button" variant="outline">Gastos múltiples</Button>
+      <Tool disabled={readOnly || disabled || !onCancel} icon={Delete01Icon} label="Eliminar recepción" onClick={onCancel} />
       <Tool disabled icon={Edit02Icon} label="Editar recepción (sin edición general en German)" />
     </div></ErpModuleToolbarPortal>
   )

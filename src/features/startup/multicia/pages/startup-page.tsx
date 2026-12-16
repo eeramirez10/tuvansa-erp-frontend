@@ -5,9 +5,12 @@ import { isAxiosError } from "axios"
 import {
   companiesQueryOptions,
   companyContextQueryOptions,
+  companyModulePath,
   companySessionKey,
   getStartupDestination,
+  isReadOnlyCompany,
 } from "@/features/startup/multicia/logic"
+import { paths } from "@/app/router/paths"
 import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
 import { Card, CardContent, CardHeader } from "@/shared/ui/card"
@@ -41,12 +44,15 @@ function CompanySelection() {
   const companies = useQuery(companiesQueryOptions)
   const selection = useMutation({
     mutationFn: async (id: number) => {
-      await client.fetchQuery({ ...companyContextQueryOptions(id), staleTime: 0 })
+      const context = await client.fetchQuery({ ...companyContextQueryOptions(id), staleTime: 0, networkMode: "always" })
       sessionStorage.setItem(companySessionKey, String(id))
+      return context
     },
-    onSuccess: () => navigate(getStartupDestination(params.get("volver"), window.location.origin), {
-      replace: true,
-    }),
+    onSuccess: context => {
+      const destination = getStartupDestination(params.get("volver"), window.location.origin)
+      const pathname = new URL(destination, window.location.origin).pathname
+      return navigate(isReadOnlyCompany(context) && !companyModulePath(pathname) ? paths.inventoryProducts : destination, { replace: true })
+    },
   })
 
   return (
@@ -94,7 +100,9 @@ function CompanySelection() {
                       {company.alias}
                     </Button>
                   </TableCell>
-                  <TableCell className="whitespace-normal">{company.description}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    {company.description}{company.enabled && company.readOnly && <span className="ml-2 text-muted-foreground">Solo lectura</span>}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

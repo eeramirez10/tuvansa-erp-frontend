@@ -3,16 +3,24 @@
 ## Inicio y MULTICIA
 
 Sin sesión, la raíz del ERP abre `/ingresar`. Tras iniciar sesión, `/inicio`
-muestra **Selección de multicía** y lee `GET /companies`. Elegir **MEXICO**
-valida `GET /companies/1/context`, carga el almacén 01 y abre Inventarios por
-defecto. El alias se activa con clic o teclado y la fila también admite doble
-clic. Las demás compañías aparecen deshabilitadas.
+muestra **Selección de multicía** y lee `GET /companies`. El catálogo habilitado
+para SISTEMAS ofrece México, Monterrey, Veracruz, Mexicali, Querétaro, Cancún y
+Cabos. El alias se activa con clic o teclado y la fila admite doble clic.
+`GET /companies/:id/context` valida la selección y devuelve la ficha, el almacén
+y el indicador `readOnly`. Inventarios abre por defecto.
 
 La pestaña guarda el ID en `sessionStorage`. Al recargar, el router valida el
 contexto antes de ejecutar los loaders del ERP. Sin contexto válido redirige a
 `/inicio` y conserva el destino de los enlaces directos, incluidos sus
 parámetros y fragmento. Cerrar sesión borra la selección de esa pestaña y
 regresa a `/ingresar`.
+
+| Vista o botón | Contrato | Evidencia |
+| --- | --- | --- |
+| Selección de multicía | `GET /companies`, `GET /companies/:id/context` | `ECIAS#1` y `FALMCAT`, capturas previas `multicia-52` y `multicia-55-load` del backend. |
+| Cías. | Revalida `GET /companies/:id/context` con la sesión activa. Espera las operaciones pendientes, avisa de los borradores abiertos y recarga el módulo de esa pestaña desde su catálogo. | Flujo web derivado del menú nativo **Cia.**, que mostró **Ver todas las cias** en la evidencia previa. |
+| Consultas de sucursal | Cada solicitud usa `X-Company-Id`. Los loaders y las consultas de Pedidos, Facturación, Órdenes de compra, Recepciones, Clientes, Proveedores, Inventarios, Bancos y Pólizas usan la misma caché de la compañía activa. | El alcance y los permisos se verifican en la API. |
+| Captura | `readOnly` deshabilita los controles de escritura de la sucursal. Las acciones que combinan consulta y edición conservan los controles de consulta. | Las acciones de México conservan los permisos vigentes de la cuenta. |
 
 ### Multicía al generar documentos
 

@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, type ComponentProps } from "react"
@@ -37,7 +38,9 @@ function Field({ label, ...input }: ComponentProps<typeof Input> & { label: stri
 
 function PolicyCommentsForm({ editor, onClose }: { editor: AccountingPolicyComments; onClose: () => void }) {
   const queryClient = useQueryClient()
-  const { fields, policy, revision, canWrite, reason, userId, auditAt, exchangeRate } = editor
+  const { fields, policy, revision, reason, userId, auditAt, exchangeRate } = editor
+  const branchReadOnly = useReadOnlyCompany()
+  const canWrite = !branchReadOnly && editor.canWrite
   const { register, handleSubmit, formState } = useForm<FormFields>({
     resolver: zodResolver(schema),
     defaultValues: { ...fields, date: fields.date ?? "", postDate: fields.postDate ?? "" },

@@ -1,4 +1,5 @@
 import type { ProductPanelDefinition } from "@/features/inventories/products/model"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { Button } from "@/shared/ui/button"
 import {
   Card,
@@ -20,6 +21,7 @@ export function ProductPanelButtons({
   hideActions,
   onSelect,
 }: ProductPanelButtonsProps) {
+  const readOnly = useReadOnlyCompany()
   return (
     <Card size="sm">
       <CardHeader className="border-b">
@@ -29,7 +31,7 @@ export function ProductPanelButtons({
         {panels.map((panel) => (
           <Button
             className="w-full justify-start"
-            disabled={hideActions}
+            disabled={hideActions || (readOnly && (panel.key === "color-size-registration" || panel.key === "block-status"))}
             key={panel.key}
             onClick={() => onSelect(panel)}
             size="xs"

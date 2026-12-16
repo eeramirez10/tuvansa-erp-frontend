@@ -1,12 +1,13 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { redirect, useParams } from "react-router"
-import { queryClient } from "@/app/providers/query-client"
+import { getCompanyQueryClient } from "@/app/providers/query-client"
 import { paths } from "@/app/router/paths"
 import { bankAccountKeys, bankAccountQueryOptions, firstBankAccountQueryOptions } from "@/features/treasury/banking/logic"
 import { BankAccountCatalogPage } from "@/features/treasury/banking/pages/bank-account-catalog-page"
 
 export async function loader({ params }: LoaderFunctionArgs) {
+  const queryClient = getCompanyQueryClient()
   if (params.bankAccountId === undefined) {
     const account = await queryClient.fetchQuery(firstBankAccountQueryOptions())
     if (!account) return null

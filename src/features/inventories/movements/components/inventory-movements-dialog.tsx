@@ -12,6 +12,7 @@ import { cancelMovement } from "@/features/inventories/movements/services/moveme
 import { ProductQueryTable } from "@/features/inventories/products/components/product-query-table"
 import { productKeys } from "@/features/inventories/products/logic"
 import { formatDate, formatMoney, formatNumber, numberValue, type QueryColumn } from "@/features/inventories/products/query-formatters"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import {
@@ -97,6 +98,7 @@ export function InventoryMovementsDialog({
   onSearch,
   onCloseSearch,
 }: InventoryMovementsDialogProps) {
+  const readOnly = useReadOnlyCompany()
   const queryClient = useQueryClient()
   const [movementId, setMovementId] = useState<number | null>(null)
   const [confirmationOpen, setConfirmationOpen] = useState(false)
@@ -213,7 +215,7 @@ export function InventoryMovementsDialog({
 
           <footer className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-1">
             <div className="flex flex-wrap gap-1">
-              <Button disabled={cancellation.isPending || confirmationOpen || captureOpen || searchOpen} onClick={() => setCaptureOpen(true)}
+              <Button disabled={readOnly || cancellation.isPending || confirmationOpen || captureOpen || searchOpen} onClick={() => setCaptureOpen(true)}
                 size="sm" type="button" variant="outline">Capturar movimiento</Button>
               {movement && (
                 <>
@@ -235,7 +237,7 @@ export function InventoryMovementsDialog({
               {movement && (
                 <>
                   <Button
-                    disabled={!movement.cancellationAvailable || cancellation.isPending || captureOpen}
+                    disabled={readOnly || !movement.cancellationAvailable || cancellation.isPending || captureOpen}
                     onClick={() => setConfirmationOpen(true)}
                     size="sm"
                     title={movement.cancellationReason}

@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router"
 import { z } from "zod"
 import { paths } from "@/app/router/paths"
+import { clearCompanyQueries } from "@/app/providers/query-client"
 import { companySessionKey, getStartupDestination, startupPathFor } from "@/features/startup/multicia/logic"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription } from "@/shared/ui/alert"
@@ -48,6 +49,7 @@ export function AccountForm({ activating = false }: { activating?: boolean }) {
       }
       const session = await startWebSession(values.identification, values.password)
       sessionStorage.removeItem(companySessionKey)
+      await clearCompanyQueries()
       await queryClient.cancelQueries()
       queryClient.clear()
       queryClient.setQueryData(webSessionKey, session)

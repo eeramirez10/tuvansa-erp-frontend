@@ -17,6 +17,7 @@ import { invoiceActionPanels, invoiceSummaryPanels } from "@/features/sales/invo
 import { invoiceKeys, invoiceQueryOptions, isLocalRemission } from "@/features/sales/invoicing/logic"
 import type { Invoice, InvoicePanelDefinition } from "@/features/sales/invoicing/model"
 import { getAdjacentInvoice } from "@/features/sales/invoicing/services/invoice-service"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import { DesktopWindowIdentity, useDesktopWindowCollection } from "@/shared/ui/desktop-window-context"
@@ -25,6 +26,7 @@ type Notice = { kind: "success" | "error"; title: string; message: string }
 type InvoicePanelWindow = { invoice: Invoice; panel: InvoicePanelDefinition; lineId?: number }
 
 export function InvoiceCatalogPage() {
+  const readOnly = useReadOnlyCompany()
   const invoiceId = Number(useParams().invoiceId)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -36,7 +38,7 @@ export function InvoiceCatalogPage() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [selectedLineId, setSelectedLineId] = useState<number>()
   const selectedLine = invoice.lines.find((line) => line.id === selectedLineId) ?? invoice.lines[0]
-  const cancellationAvailable = isLocalRemission(invoice) || invoice.cancellationAvailable === true
+  const cancellationAvailable = !readOnly && (isLocalRemission(invoice) || invoice.cancellationAvailable === true)
 
   const openPanel = (panel: InvoicePanelDefinition) => {
     const key = `invoices:${invoice.id}:${panel.key}`

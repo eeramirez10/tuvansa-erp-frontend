@@ -1,3 +1,4 @@
+import { useInlineDraft } from "@/shared/hooks/use-inline-draft"
 import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon"
 import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -145,6 +146,7 @@ export function ProductCatalogPage() {
   const creating = capture?.mode === "create" && capture.fromProductId === productId
   const editing = capture?.mode === "edit" && capture.product.id === productId ? capture.product : null
   const capturing = creating || Boolean(editing)
+  useInlineDraft(capturing)
   const captureTitle = creating ? "Alta de productos" : "Cambio de producto"
   const formId = useId()
   const codeValidationRequest = useRef(0)

@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router"
+import { clearCompanyQueries, queryClient } from "@/app/providers/query-client"
 import { paths } from "@/app/router/paths"
 import { behaviorModules, behaviorPath, behaviorWindowId } from "@/features/general-data/behaviors/model"
 import { selectInterfaceSize, selectToggleInterfaceSize, useAppStore } from "@/app/store"
 import { catalogKinds, catalogLinks, typedCatalogKinds } from "@/features/general-data/catalogs/model"
-import { companySessionKey } from "@/features/startup/multicia/logic"
+import { CompanySwitchDialog } from "@/features/startup/multicia/components/company-switch-dialog"
+import { companiesQueryOptions, companySessionKey, isReadOnlyCompany } from "@/features/startup/multicia/logic"
+import type { CompanyContext } from "@/features/startup/multicia/model"
 import { erpModuleNames } from "@/features/workspace/module-routes"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { isTypingOrInDialog } from "@/shared/ui/erp-shortcuts"
@@ -27,7 +30,8 @@ const moduleShortcuts = [
   ["banking", paths.bankAccounts],
 ] as const
 
-export function ProscaiMenu({ compact, globalMenus, contextualMenus }: {
+export function ProscaiMenu({ company, compact, globalMenus, contextualMenus }: {
+  company: CompanyContext
   compact: boolean
   globalMenus: ReactNode
   contextualMenus: ReactNode
@@ -37,19 +41,24 @@ export function ProscaiMenu({ compact, globalMenus, contextualMenus }: {
   const toggleInterfaceSize = useAppStore(selectToggleInterfaceSize)
   const restoreWindow = useDesktopWindowStore(selectRestoreDesktopWindow)
   const location = useLocation()
-  const queryClient = useQueryClient()
-  const session = useQuery(webSessionOptions)
-  const access = session.data?.capabilities
+  const companyClient = useQueryClient()
+  const session = useQuery(webSessionOptions, queryClient)
+  const companies = useQuery(companiesQueryOptions, queryClient)
+  const [selectingCompany, setSelectingCompany] = useState(false)
+  const readOnly = isReadOnlyCompany(company)
+  const canSwitchCompany = companies.data?.some(entry => entry.enabled && entry.id !== company.company.id)
+  const access = readOnly ? null : session.data?.capabilities
   const logout = useMutation({
     mutationFn: endWebSession,
     onSuccess: async () => {
       sessionStorage.removeItem(companySessionKey)
+      await clearCompanyQueries()
       await queryClient.cancelQueries()
       queryClient.clear()
       queryClient.setQueryData(webSessionKey, null)
       void navigate(paths.signIn, { replace: true })
     },
-  })
+  }, companyClient)
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.altKey || event.metaKey || event.shiftKey || isTypingOrInDialog(event, true)) return
@@ -91,6 +100,7 @@ export function ProscaiMenu({ compact, globalMenus, contextualMenus }: {
             </>}
           </DropdownMenuContent>
         </DropdownMenu>
+        {canSwitchCompany && <Button variant="ghost" size="sm" onClick={() => setSelectingCompany(true)}>Cías.</Button>}
         {globalMenus}
       </div>
       {contextualMenus}
@@ -132,12 +142,16 @@ export function ProscaiMenu({ compact, globalMenus, contextualMenus }: {
         </DropdownMenu>
       )}
       <div className="ml-auto flex items-center gap-2">
+        <span className="text-xs" aria-label="Compañía activa">
+          {company.company.alias}{readOnly ? " · Solo lectura" : ""}
+        </span>
         {logout.error && <span role="alert" className="text-xs text-destructive">{getApiErrorMessage(logout.error)}</span>}
         {session.data ? <>
           <span className="text-xs text-muted-foreground">{session.data.user.name || session.data.user.identification}</span>
           <Button variant="ghost" size="sm" disabled={logout.isPending} onClick={() => logout.mutate()}>Cerrar sesión</Button>
         </> : <Button variant="ghost" size="sm" render={<Link to={signInPath(location.pathname + location.search + location.hash)} />}>Iniciar sesión</Button>}
       </div>
+      {selectingCompany && <CompanySwitchDialog companyId={company.company.id} onClose={() => setSelectingCompany(false)} />}
     </nav>
   )
 }

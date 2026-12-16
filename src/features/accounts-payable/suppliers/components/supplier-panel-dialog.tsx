@@ -14,6 +14,7 @@ import {
 } from "@/features/accounts-payable/suppliers/logic"
 import type { Supplier, SupplierGroupingPosition, SupplierPanelColumn, SupplierPanelDefinition } from "@/features/accounts-payable/suppliers/model"
 import { purchaseReceptionKeys } from "@/features/purchasing/purchase-receptions/logic"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { Button } from "@/shared/ui/button"
 import { Checkbox } from "@/shared/ui/checkbox"
 import { DesktopWindowIdentity } from "@/shared/ui/desktop-window-context"
@@ -153,6 +154,7 @@ function AnnualChart({ rows }: { rows: Array<Record<string, unknown>> }) {
 }
 
 function GeneralPanelDialog(props: Props) {
+  const readOnly = useReadOnlyCompany()
   const [selectedRow, setSelectedRow] = useState<string>()
   const [paymentReceipt, setPaymentReceipt] = useState<{ id: number; number: string; date?: string } | null>(null)
   const [paymentReversalId, setPaymentReversalId] = useState<number | null>(null)
@@ -177,7 +179,7 @@ function GeneralPanelDialog(props: Props) {
   const positions = balancePanel ? rows.flatMap((row) => supplierGroupingPosition(row) ?? []) : []
   const sources = positions.filter(({ id }) => marked.has(id))
   const staleMarks = sources.length !== marked.size
-  const group = target && !query.isFetching && !marked.has(target.id) && !staleMarks && sources.length
+  const group = !readOnly && target && !query.isFetching && !marked.has(target.id) && !staleMarks && sources.length
     ? () => setGrouping({ target, sources }) : undefined
 
   return (
@@ -191,7 +193,7 @@ function GeneralPanelDialog(props: Props) {
           <>
             {props.panel.columns.length > 0 ? (
               <PanelTable columns={props.panel.columns} height={tableHeight} movements={movementsPanel} rows={rows}
-                grouping={positions.length ? { marked, onMark: (id, checked) => setMarked((current) => {
+                grouping={!readOnly && positions.length ? { marked, onMark: (id, checked) => setMarked((current) => {
                   const next = new Set(current)
                   if (checked) next.add(id)
                   else next.delete(id)
@@ -211,14 +213,14 @@ function GeneralPanelDialog(props: Props) {
                 {staleMarks && <Button onClick={() => setMarked(new Set())} size="xs" type="button" variant="outline">
                   Quitar marcas de agrupación
                 </Button>}
-                {balancePanel && <Button disabled={receiptId === null || Boolean(paymentReceipt) || query.isFetching}
+                {balancePanel && <Button disabled={readOnly || receiptId === null || Boolean(paymentReceipt) || query.isFetching}
                   onClick={() => {
                     if (receiptId === null) return
                     setPaymentReceipt({ id: receiptId, number: valueText(selectedBalance?.document),
                       date: supplierCalendarDate(selectedBalance?.date) })
                   }} size="xs" type="button" variant="outline">Paga</Button>}
                 {paymentSelection && (
-                  <Button disabled={!selectedPayment || paymentReversalId !== null || query.isFetching}
+                  <Button disabled={!selectedPayment || paymentReversalId !== null || query.isFetching || (readOnly && !selectedPayment.reversal)}
                     onClick={() => { if (selectedPayment) setPaymentReversalId(selectedPayment.id) }}
                     size="xs" type="button" variant="outline">
                     {selectedPayment?.reversal ? "Ver reversión" : "Revertir PP"}

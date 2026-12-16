@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useMutation } from "@tanstack/react-query"
 import { useId, useState } from "react"
 import { Controller, useForm, type Control } from "react-hook-form"
 import { Button } from "@/shared/ui/button"
@@ -86,6 +87,10 @@ function SettingsField({ label, control, name, enabled, kind = "text", className
 export function UserEditor({ user, mode, busy, canRemove, onSaved, onCancel, onPermissions, onReload }: Props) {
   const editing = mode !== "view"
   const [failure, setFailure] = useState<unknown>(null)
+  const save = useMutation({
+    mutationFn: (profile: Parameters<typeof saveUser>[0]) => saveUser(profile, mode === "edit" ? user ?? undefined : undefined),
+    onSuccess: onSaved,
+  })
   const { register, handleSubmit, control, formState: { errors, isSubmitting, dirtyFields } } = useForm<UserProfile>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -100,7 +105,7 @@ export function UserEditor({ user, mode, busy, canRemove, onSaved, onCancel, onP
     try {
       const changes = Object.fromEntries(Object.entries(profile.settings).filter(([key]) =>
         dirtyFields.settings?.[key as keyof UserSettings]))
-      onSaved(await saveUser({ ...profile, settings: changes }, mode === "edit" ? user ?? undefined : undefined))
+      await save.mutateAsync({ ...profile, settings: changes })
     } catch (error) {
       setFailure(error)
     }

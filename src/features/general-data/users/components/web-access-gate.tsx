@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { Navigate, useLocation } from "react-router"
+import { queryClient } from "@/app/providers/query-client"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
@@ -11,7 +12,7 @@ import type { WebSession } from "../model"
 export function WebAccessGate({ capability, children }: {
   capability: "generalData" | "companyDetails" | "movementTypes" | "users" | "behaviors"; children: (session: WebSession) => ReactNode
 }) {
-  const session = useQuery(webSessionOptions)
+  const session = useQuery(webSessionOptions, queryClient)
   const location = useLocation()
   if (session.isPending) return <p className="flex items-center gap-2 p-3"><Spinner />Consultando sesión</p>
   if (session.isError) return (

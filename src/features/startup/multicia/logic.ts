@@ -2,8 +2,24 @@ import { queryOptions } from "@tanstack/react-query"
 
 import { paths } from "@/app/router/paths"
 import { getCompanies, getCompanyContext } from "@/features/startup/multicia/services/companies-api"
+import type { CompanyContext } from "./model"
 
-export const companySessionKey = "tuvansa.companyId"
+export { companySessionKey } from "@/shared/api/company-storage"
+
+const branchModulePaths = [
+  paths.salesOrders, paths.salesInvoices, paths.purchaseOrders, paths.purchaseReceptions,
+  paths.accountsReceivableClients, paths.accountsPayableSuppliers, paths.inventoryProducts,
+  paths.bankAccounts, paths.accountingPolicies,
+]
+
+export function companyModulePath(pathname: string) {
+  const path = pathname.toLowerCase()
+  return branchModulePaths.find(root => path === root || path.startsWith(root + "/"))
+}
+
+export function isReadOnlyCompany(context: CompanyContext) {
+  return context.readOnly ?? context.company.readOnly ?? context.warehouseCode !== "01"
+}
 
 export const companiesQueryOptions = queryOptions({
   queryKey: ["companies"],
@@ -13,7 +29,7 @@ export const companiesQueryOptions = queryOptions({
 export const companyContextQueryOptions = (id: number) => queryOptions({
   queryKey: ["companies", id, "context"],
   queryFn: ({ signal }) => getCompanyContext(id, signal),
-  staleTime: Infinity,
+  staleTime: 30_000,
   retry: false,
 })
 

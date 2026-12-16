@@ -6,6 +6,7 @@ import { z } from "zod"
 import { supplierKeys, supplierPanelQueryOptions } from "@/features/accounts-payable/suppliers/logic"
 import type { Supplier, SupplierPanelDefinition, SupplierVariousUpdate } from "@/features/accounts-payable/suppliers/model"
 import { saveSupplierVarious } from "@/features/accounts-payable/suppliers/services/supplier-service"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
@@ -64,7 +65,8 @@ function VariousForm({ data, readonly, busy, onEdit, onCancel, onSave }: {
   onSave: (values: z.infer<typeof schema>) => void
 }) {
   const form = useForm({ resolver: zodResolver(schema), defaultValues: valuesFrom(data) })
-  const canChange = data.canWrite === true
+  const branchReadOnly = useReadOnlyCompany()
+  const canChange = !branchReadOnly && data.canWrite === true
   const locked = readonly || busy
   const labels = Array.isArray(data.labels) ? data.labels.map(String) : []
   const inputClass = "h-6 text-[10px]"

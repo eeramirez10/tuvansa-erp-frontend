@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useId, useRef, type ComponentProps } from "react"
@@ -104,7 +105,8 @@ export function PurchaseOrderCommentsDialog({ purchaseOrder, onClose }: DialogPr
   })
   const loadedVersion = useWatch({ control, name: "legacyVersion" })
   const supplierOrderNumber = useWatch({ control, name: "fields.supplierOrderNumber" })
-  const canWrite = Boolean(loadedVersion && editor?.canWrite && !editorFailed)
+  const branchReadOnly = useReadOnlyCompany()
+  const canWrite = !branchReadOnly && Boolean(loadedVersion && editor?.canWrite && !editorFailed)
   const save = useMutation({
     networkMode: "always",
     mutationFn: (update: PurchaseOrderCommentsUpdate) => updatePurchaseOrderComments(id, update),

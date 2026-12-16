@@ -1,11 +1,12 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { redirect } from "react-router"
-import { queryClient } from "@/app/providers/query-client"
+import { getCompanyQueryClient } from "@/app/providers/query-client"
 import { paths } from "@/app/router/paths"
 import { accountingPolicyQueryOptions, accountingPolicySearchQueryOptions } from "@/features/accounting/policies/logic"
 import { AccountingPolicyCatalogPage } from "@/features/accounting/policies/pages/accounting-policy-catalog-page"
 
 export async function loader({ params }: LoaderFunctionArgs) {
+  const queryClient = getCompanyQueryClient()
   if (params.policyId === undefined) {
     const result = await queryClient.fetchQuery(accountingPolicySearchQueryOptions({ page: 1, pageSize: 1 }))
     const policy = result.data[0]

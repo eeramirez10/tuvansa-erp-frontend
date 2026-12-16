@@ -3,6 +3,7 @@ export interface Company {
   alias: string
   description: string
   enabled: boolean
+  readOnly?: boolean
 }
 
 export interface CompanyContext {
@@ -10,4 +11,5 @@ export interface CompanyContext {
   databaseAlias: string
   warehouseCode: string
   locationId: number
+  readOnly?: boolean
 }

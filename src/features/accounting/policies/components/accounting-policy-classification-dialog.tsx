@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
@@ -50,11 +51,12 @@ function ClassificationEditor({ data, onClose }: { data: AccountingPolicyClassif
   })
   const close = () => { if (!pending.current) onClose() }
   const closeOnChange = (open: boolean) => { if (!open) close() }
-  const readonly = !summary.canWrite || save.isPending
+  const branchReadOnly = useReadOnlyCompany()
+  const readonly = branchReadOnly || !summary.canWrite || save.isPending
   const previousCode = initial.code
 
   function submit({ compositeCode }: z.infer<typeof schema>) {
-    if (pending.current || !summary.canWrite || !isDirty) return
+    if (pending.current || readonly || !isDirty) return
     if (request.current?.compositeCode !== compositeCode) {
       request.current = { compositeCode, revision: initial.revision, requestKey: crypto.randomUUID() }
     }

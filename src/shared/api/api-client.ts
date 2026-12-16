@@ -1,5 +1,6 @@
 import axios from "axios"
 import { paths } from "@/app/router/paths"
+import { readTabCompanyId } from "./company-storage"
 
 const configuredUrl = import.meta.env.VITE_API_BASE_URL?.trim()
 const directApi = configuredUrl ? new URL(configuredUrl) : null
@@ -22,6 +23,12 @@ function createApiClient() {
 
 export const apiClient = createApiClient()
 export const sessionApiClient = createApiClient()
+
+apiClient.interceptors.request.use(config => {
+  const companyId = readTabCompanyId()
+  if (companyId !== undefined) config.headers.set("X-Company-Id", String(companyId), false)
+  return config
+}, undefined, { synchronous: true })
 
 apiClient.interceptors.response.use(undefined, (error: unknown) => {
   if (axios.isAxiosError(error) && error.response?.data?.error?.code === "WEB_SESSION_REQUIRED") {

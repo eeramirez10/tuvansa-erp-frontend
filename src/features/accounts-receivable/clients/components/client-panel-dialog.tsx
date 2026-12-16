@@ -12,6 +12,7 @@ import type {
   ClientPanelColumn,
   ClientPanelDefinition,
 } from "@/features/accounts-receivable/clients/model"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
 import { Checkbox } from "@/shared/ui/checkbox"
@@ -157,6 +158,7 @@ function DetailPanel({ detail }: { detail: Record<string, unknown> }) {
 }
 
 function GenericClientPanelDialog({ client, panel, onOpenChange }: ClientPanelDialogProps) {
+  const readOnly = useReadOnlyCompany()
   const [page, setPage] = useState(1)
   const [activeCollection, setActiveCollection] = useState<{ id: number; number: string; date?: string } | null>(null)
   const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null)
@@ -200,7 +202,7 @@ function GenericClientPanelDialog({ client, panel, onOpenChange }: ClientPanelDi
         {result?.data.unavailableReason && <Alert><AlertTitle>Opción sin origen de datos</AlertTitle><AlertDescription>{result.data.unavailableReason}</AlertDescription></Alert>}
         {result?.data.detail && !result.data.unavailableReason && panel.columns.length === 0 && <DetailPanel detail={result.data.detail} />}
         {result && panel.columns.length > 0 && <ClientDataTable columns={panel.columns} rows={rows}
-          collection={panel.key === "balance" ? { disabled: Boolean(activeCollection) || query.isFetching, open: openCollection } : undefined}
+          collection={panel.key === "balance" ? { disabled: readOnly || Boolean(activeCollection) || query.isFetching, open: openCollection } : undefined}
           reversalSelection={showReversal ? { id: selectedCollectionId, disabled: childOpen || query.isFetching, select: setSelectedCollectionId } : undefined}
           linkPolicies={panel.key === "movements"} />}
 
@@ -222,7 +224,7 @@ function GenericClientPanelDialog({ client, panel, onOpenChange }: ClientPanelDi
         <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
           <div className="flex flex-wrap items-center gap-1">
             <span className="px-1 text-muted-foreground">{pagination ? `${pagination.total} registro(s)` : ""}</span>
-            {showReversal && <Button disabled={!selectedCollection || childOpen || query.isFetching}
+            {showReversal && <Button disabled={!selectedCollection || childOpen || query.isFetching || (readOnly && !selectedCollection.reversal)}
               onClick={() => { if (selectedCollection) setActiveReversal(selectedCollection.id) }}
               size="xs" type="button" variant="outline">
               {selectedCollection?.reversal ? "Ver reversión" : "Revertir PA"}

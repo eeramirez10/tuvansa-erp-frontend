@@ -1,3 +1,4 @@
+import { useInlineDraft } from "@/shared/hooks/use-inline-draft"
 import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon"
 import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -29,6 +30,7 @@ export function BankAccountCatalogPage({ account }: { account?: BankAccount }) {
   const [editor, setEditor] = useState<BankEditor | null>(null)
   const mode = editor?.mode === "create" ? "create"
     : editor?.mode === "edit" && editor.accountId === account?.id ? "edit" : undefined
+  useInlineDraft(Boolean(mode))
   const { windows: panelWindows, openWindow: openPanelWindow, closeWindow: closePanelWindow } = useDesktopWindowCollection<BankPanelWindow>()
   const [notice, setNotice] = useState<Notice | null>(null)
   const open = (next: BankAccount) => { queryClient.setQueryData(bankAccountKeys.detail(next.id), next); void navigate(paths.bankAccount(next.id)) }

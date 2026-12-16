@@ -5,6 +5,7 @@ import Edit02Icon from "@hugeicons/core-free-icons/Edit02Icon"
 import FileAddIcon from "@hugeicons/core-free-icons/FileAddIcon"
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { ErpModuleToolbarPortal } from "@/features/workspace/components/erp-module-toolbar-portal"
 import { Button } from "@/shared/ui/button"
 import { Separator } from "@/shared/ui/separator"
@@ -39,6 +40,7 @@ function ToolbarButton({ label, icon, onClick, disabled, destructive }: {
 }
 
 export function SupplierToolbar(props: Props) {
+  const readOnly = useReadOnlyCompany()
   return (
     <ErpModuleToolbarPortal>
       <div aria-label="Navegación del proveedor" className="flex items-center gap-1" role="toolbar">
@@ -46,9 +48,9 @@ export function SupplierToolbar(props: Props) {
         <ToolbarButton disabled={props.disabled} icon={Search01Icon} label="Buscar proveedor" onClick={props.onSearch} />
         <ToolbarButton disabled={props.disabled || !props.hasSupplier} icon={ArrowRight01Icon} label="Proveedor siguiente" onClick={props.onNext} />
         <Separator className="mx-0.5 h-5" orientation="vertical" />
-        <ToolbarButton disabled={props.disabled} icon={FileAddIcon} label="Alta de proveedores" onClick={props.onCreate} />
-        <ToolbarButton destructive disabled={props.disabled || !props.hasSupplier} icon={Delete01Icon} label="Baja de proveedores" onClick={props.onDelete} />
-        <ToolbarButton disabled={props.disabled || !props.hasSupplier} icon={Edit02Icon} label="Cambio al proveedor actual" onClick={props.onEdit} />
+        <ToolbarButton disabled={readOnly || props.disabled} icon={FileAddIcon} label="Alta de proveedores" onClick={props.onCreate} />
+        <ToolbarButton destructive disabled={readOnly || props.disabled || !props.hasSupplier} icon={Delete01Icon} label="Baja de proveedores" onClick={props.onDelete} />
+        <ToolbarButton disabled={readOnly || props.disabled || !props.hasSupplier} icon={Edit02Icon} label="Cambio al proveedor actual" onClick={props.onEdit} />
       </div>
     </ErpModuleToolbarPortal>
   )
