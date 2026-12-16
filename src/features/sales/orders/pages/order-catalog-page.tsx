@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { useLocation, useNavigate, useParams } from "react-router"
+import { queryClient as sessionClient } from "@/app/providers/query-client"
 import { paths } from "@/app/router/paths"
 import { signInPath, userDirectoryKey, webSessionKey } from "@/features/general-data/users/logic"
 import { OrderCatalogDetails } from "@/features/sales/orders/components/order-catalog-details"
@@ -24,6 +25,7 @@ import type { CaptureCustomerMatch, CaptureProductMatch } from "@/features/sales
 import { OrderCustomerMatchesDialog } from "@/features/sales/orders/components/order-customer-matches-dialog"
 import { OrderProductMatchesDialog } from "@/features/sales/orders/components/order-product-matches-dialog"
 import { deleteOrder, getAdjacentOrder } from "@/features/sales/orders/services/order-service"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { getApiErrorMessage, isApiSessionRequired } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle } from "@/shared/ui/alert-dialog"
@@ -36,6 +38,7 @@ type OrderPanelWindow = { order: Order; panel: OrderPanelDefinition }
 type CustomerSearchWindow = { initialCode: string; onSelect: (match: CaptureCustomerMatch) => void }
 type ProductSearchWindow = { initialCode: string; warehouse: string; onSelect: (match: CaptureProductMatch) => void }
 export function OrderCatalogPage() {
+  const readOnly = useReadOnlyCompany()
   const orderId = Number(useParams().orderId)
   const navigate = useNavigate(); const queryClient = useQueryClient()
   const location = useLocation()
@@ -61,7 +64,7 @@ export function OrderCatalogPage() {
     },
     onError: error => {
       if (isApiSessionRequired(error)) {
-        queryClient.setQueryData(webSessionKey, null)
+        sessionClient.setQueryData(webSessionKey, null)
         queryClient.removeQueries({ queryKey: userDirectoryKey })
         void navigate(signInPath(location.pathname + location.search + location.hash))
         return
@@ -108,6 +111,7 @@ export function OrderCatalogPage() {
   const navigation = useMutation({ mutationFn: (direction: "previous" | "next") => getAdjacentOrder(order.id, direction), onSuccess: (next, direction) => next ? openOrder(next) : setNotice({ kind: "success", title: "Fin del catálogo", message: direction === "previous" ? "Este es el primer pedido disponible." : "Este es el último pedido disponible." }), onError: (error) => setNotice({ kind: "error", title: "No fue posible navegar", message: getApiErrorMessage(error) }) })
   const deletion = useMutation({ mutationFn: () => deleteOrder(order.id), onSuccess: async () => { setDeleteOpen(false); await queryClient.invalidateQueries({ queryKey: orderKeys.all }); void navigate(paths.salesOrders, { replace: true }) }, onError: (error) => { setDeleteOpen(false); setNotice({ kind: "error", title: "No fue posible eliminar el pedido", message: getApiErrorMessage(error) }) } })
   useEffect(() => {
+    if (readOnly) return
     const shortcut = (event: KeyboardEvent) => {
       if (event.defaultPrevented || !event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.repeat ||
         isTypingOrInDialog(event) || formMode || searchOpen || assignmentOpen || authorizing || conversionOpen || deleteOpen || warning || panelWindows.length) return
@@ -121,7 +125,7 @@ export function OrderCatalogPage() {
     }
     window.addEventListener("keydown", shortcut)
     return () => window.removeEventListener("keydown", shortcut)
-  }, [assignmentOpen, authorize, authorizing, conversionOpen, deleteOpen, formMode, order, panelWindows.length, searchOpen, warning])
+  }, [assignmentOpen, authorize, authorizing, conversionOpen, deleteOpen, formMode, order, panelWindows.length, readOnly, searchOpen, warning])
   return (
     <section className="flex w-full min-w-0 flex-1 flex-col gap-2">
       <OrderToolbar disabled={navigation.isPending || deletion.isPending || authorizing || conversion.isPending} onCreate={() => { setCustomerSearch(null); setProductSearch(null); setFormMode("create") }} onDelete={() => setDeleteOpen(true)} onEdit={openEdit} onNext={() => navigation.mutate("next")} onPrevious={() => navigation.mutate("previous")} onSearch={() => setSearchOpen(true)} />

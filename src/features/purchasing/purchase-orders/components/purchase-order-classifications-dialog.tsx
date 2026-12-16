@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useId } from "react"
@@ -25,6 +26,8 @@ function EditClassifications({ purchaseOrder, panel, onClose }: DialogProps & { 
   const formId = useId()
   const queryClient = useQueryClient()
   const { summary, items } = panel
+  const readOnly = useReadOnlyCompany()
+  const canWrite = !readOnly && summary.canWrite
   const { control, handleSubmit, formState } = useForm<PurchaseOrderClassificationUpdate>({
     resolver: zodResolver(classificationSchema),
     defaultValues: { current: summary.current, revision: summary.revision },
@@ -43,7 +46,7 @@ function EditClassifications({ purchaseOrder, panel, onClose }: DialogProps & { 
   return (
     <ErpDataDialog defaultWidth={520} description={purchaseOrder.number} onOpenChange={(open) => !open && onClose()} title="Clasificar">
       <ErpDataDialogBody>
-        <form className="grid gap-1.5" onSubmit={handleSubmit((values) => save.mutate(values))}>
+        <form className="grid gap-1.5" onSubmit={handleSubmit((values) => { if (canWrite) save.mutate(values) })}>
           {summary.current.map((original, index) => {
             const id = `${formId}-${index}`
             const label = summary.labels[index] || `Clasificador ${index + 1}`
@@ -58,7 +61,7 @@ function EditClassifications({ purchaseOrder, panel, onClose }: DialogProps & { 
                   const option = options.find((item) => item.compositeCode === field.value)
                   const selection = option ? `${option.code} ${option.description}` : field.value
                   return (
-                    <Select disabled={!summary.canWrite || approvalManaged || save.isPending}
+                    <Select disabled={!canWrite || approvalManaged || save.isPending}
                       onValueChange={(next) => { if (typeof next === "string") field.onChange(next) }}
                       value={field.value}>
                       <SelectTrigger className="w-full text-[9px]" id={id} onBlur={field.onBlur} ref={field.ref} size="sm">
@@ -82,10 +85,10 @@ function EditClassifications({ purchaseOrder, panel, onClose }: DialogProps & { 
               {save.isError ? getApiErrorMessage(save.error) : "Revisa los valores de clasificación."}
             </AlertDescription></Alert>}
           <footer className="flex justify-end gap-1">
-            {summary.canWrite && <Button disabled={!formState.isDirty || save.isPending} size="sm" type="submit">
+            {canWrite && <Button disabled={!formState.isDirty || save.isPending} size="sm" type="submit">
               {save.isPending && <Spinner />}Guardar
             </Button>}
-            <Button disabled={save.isPending} onClick={onClose} size="sm" type="button" variant="outline">{summary.canWrite ? "Cancelar" : "Cerrar"}</Button>
+            <Button disabled={save.isPending} onClick={onClose} size="sm" type="button" variant="outline">{canWrite ? "Cancelar" : "Cerrar"}</Button>
           </footer>
         </form>
       </ErpDataDialogBody>

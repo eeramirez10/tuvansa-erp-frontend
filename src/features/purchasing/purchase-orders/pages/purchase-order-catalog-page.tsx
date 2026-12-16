@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useNavigate, useParams } from "react-router"
+import { queryClient as sessionClient } from "@/app/providers/query-client"
 import { paths } from "@/app/router/paths"
 import { webSessionOptions } from "@/features/general-data/users/logic"
 import { PurchaseOrderActionButtons } from "@/features/purchasing/purchase-orders/components/purchase-order-action-buttons"
@@ -35,7 +36,7 @@ export function PurchaseOrderCatalogPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: purchaseOrder } = useQuery({ ...purchaseOrderQueryOptions(id), enabled: id > 0 })
-  const { data: session } = useQuery(webSessionOptions)
+  const { data: session } = useQuery(webSessionOptions, sessionClient)
   const companyId = Number(sessionStorage.getItem(companySessionKey) ?? "1")
   const canCreate = companyId !== 1 || session?.capabilities.captureMexicoPurchaseOrders === true
   const canReceive = (purchaseOrder?.companyId ?? 1) !== 1 || session?.capabilities.captureMexicoPurchaseReceptions === true

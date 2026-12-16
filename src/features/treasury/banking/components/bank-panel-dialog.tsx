@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useQuery } from "@tanstack/react-query"
@@ -79,8 +80,9 @@ function BankReadPanelDialog({ account, panelKey, onOpenChange }: Omit<Props, "p
   const [reversal, setReversal] = useState<BankReversalTarget | null>(null)
   const query = useQuery(bankPanelQueryOptions(account.id, panelKey, panelKey === "cost-center-ledger" ? costCenter : undefined))
   const title = titles[panelKey]
+  const readOnly = useReadOnlyCompany()
   const supplierReport = panelKey === "supplier-expenses"
-  const canOpenPayment = supplierReport && account.systemType === "bank" && account.currency.id === 1 && account.control.payments
+  const canOpenPayment = !readOnly && supplierReport && account.systemType === "bank" && account.currency.id === 1 && account.control.payments
 
   if (payingReceipt) {
     return <BankSupplierExpensesDialog account={account} onOpenChange={(open) => { if (!open) setPayingReceipt(false) }} />
@@ -98,7 +100,7 @@ function BankReadPanelDialog({ account, panelKey, onOpenChange }: Omit<Props, "p
         </Alert>}
         {query.data && <PanelContent account={account} costCenter={costCenter} data={query.data} panelKey={panelKey}
           onCostCenterChange={setCostCenter}
-          onReversal={reversal ? undefined : setReversal} />}
+          onReversal={readOnly || reversal ? undefined : setReversal} />}
         <footer className="flex justify-end gap-1">
           {canOpenPayment && <Button onClick={() => setPayingReceipt(true)} size="sm" variant="outline">Pagar recepción</Button>}
           <Button disabled={Boolean(reversal)} onClick={() => onOpenChange(false)} size="sm" variant="outline">Cerrar</Button>

@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
@@ -69,6 +70,7 @@ export function BankLedgerPanel({ accountId, data, center, onCenterChange }: {
       value: String(code).trim(), label: `${code} ${description}`,
     }))
     : []
+  const readOnly = useReadOnlyCompany()
   const save = useMutation({
     mutationFn: (values: number[]) => saveBankBudget(accountId, Number(data.summary?.revision ?? 0), values, center),
     onSuccess: async () => {
@@ -102,8 +104,8 @@ export function BankLedgerPanel({ accountId, data, center, onCenterChange }: {
               : <>
                 {period.map((row, month) => <ErpDataMetric key={month} label={months[month] ?? ""} value={bankMoney(row.budget)} />)}
                 {index === 0 && <div className="flex gap-1">
-                  <Button disabled={!data.summary?.budgetEditable} onClick={() => setMode("equal")} size="xs" variant="outline">Iguales</Button>
-                  <Button disabled={!data.summary?.budgetEditable} onClick={() => setMode("monthly")} size="xs" variant="outline">Cambiar</Button>
+                  <Button disabled={readOnly || !data.summary?.budgetEditable} onClick={() => setMode("equal")} size="xs" variant="outline">Iguales</Button>
+                  <Button disabled={readOnly || !data.summary?.budgetEditable} onClick={() => setMode("monthly")} size="xs" variant="outline">Cambiar</Button>
                 </div>}
               </>}
           </CardContent>

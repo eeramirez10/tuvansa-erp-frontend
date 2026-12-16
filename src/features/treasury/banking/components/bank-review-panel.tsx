@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -30,6 +31,7 @@ export function BankReviewPanel({ accountId, data }: { accountId: number; data: 
   )
   const queued = data.items.filter((row) => row.canSetReviewMark === true && row.authorized === "+" && typeof row.movementId === "number")
   const revision = Number(data.summary?.revision ?? 0)
+  const readOnly = useReadOnlyCompany()
   const save = useMutation({
     mutationFn: ({ ids, mark }: { ids: number[]; mark: "" | "+" | "*" }) => saveBankReview(accountId, revision, ids, mark),
     onSuccess: async (_, { mark }) => {
@@ -65,7 +67,7 @@ export function BankReviewPanel({ accountId, data }: { accountId: number; data: 
         const isQueued = row.authorized === "+"
         if (typeof id !== "number" || row.canReview !== true) return String(row.authorized ?? "")
         return <Button aria-label={`${isQueued ? "Quitar" : "Marcar"} + ${String(row.policyNumber || id)}`}
-          aria-pressed={isQueued} className="h-5 min-w-5 px-1" disabled={save.isPending || Boolean(transfer)}
+          aria-pressed={isQueued} className="h-5 min-w-5 px-1" disabled={readOnly || save.isPending || Boolean(transfer)}
           onClick={() => save.mutate({ ids: [id], mark: isQueued ? "" : "+" })} size="xs" variant="outline">
           {isQueued ? "+" : "·"}
         </Button>
@@ -74,11 +76,11 @@ export function BankReviewPanel({ accountId, data }: { accountId: number; data: 
     {rows.length === 0 && <p className="text-muted-foreground">{showReviewed ? "Sin movimientos revisados." : "Sin movimientos pendientes de revisar."}</p>}
     {save.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(save.error)}</AlertDescription></Alert>}
     <div className="flex flex-wrap items-center gap-1">
-      <Button disabled={selectedIds.length === 0 || save.isPending || Boolean(transfer)}
+      <Button disabled={readOnly || selectedIds.length === 0 || save.isPending || Boolean(transfer)}
         onClick={() => save.mutate({ ids: selectedIds, mark: "*" })} size="xs">Registrar</Button>
       <Button aria-pressed={showReviewed} disabled={save.isPending} onClick={() => { setShowReviewed(!showReviewed); setPage(1) }}
         size="xs" variant="outline">Filtra *</Button>
-      <Button disabled={!queued.length || save.isPending || Boolean(transfer)} size="xs" variant="outline" onClick={() => {
+      <Button disabled={readOnly || !queued.length || save.isPending || Boolean(transfer)} size="xs" variant="outline" onClick={() => {
         setTransfer({ revision, movementIds: queued.map((row) => Number(row.movementId)),
           net: queued.reduce((sum, row) => sum + Number(row.charge) - Number(row.credit), 0) })
       }}>Traspasa +</Button>

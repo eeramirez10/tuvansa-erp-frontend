@@ -43,6 +43,7 @@ export interface FinancialIncomeStatement {
 
 export interface MexicoIncomeStatementCriteria { month: number; year: number }
 export interface MexicoIncomeStatementOptions {
+  years?: number[]
   companyName: string
   year: number
   branch: { warehouseCode: "01"; name: string; companyId: number; costCenter: number }

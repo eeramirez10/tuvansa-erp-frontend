@@ -3,10 +3,12 @@ import { useRef, useState } from "react"
 import { matchPath, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 import { paths } from "@/app/router/paths"
 import { companySessionKey } from "@/features/startup/multicia/logic"
+import { useInitialPageLoading } from "@/shared/hooks/use-initial-page-loading"
 import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
 import { ErpDataDialog } from "@/shared/ui/erp-data-dialog"
 import { Label } from "@/shared/ui/label"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select"
 import { Spinner } from "@/shared/ui/spinner"
 import { AccessError } from "../users/components/directory-controls"
@@ -47,6 +49,7 @@ function CatalogWindow({ kind }: { kind: CatalogKind }) {
   const schema = query.data
   const filters = catalogFilter(kind, params, companyId)
   const detail = useQuery({ ...catalogDetailOptions(kind, parsedId, filters), enabled: Boolean(schema) && valid })
+  const pageLoading = useInitialPageLoading(query.isPending || (Boolean(schema) && valid && detail.isPending))
   const record = detail.isError ? undefined : detail.data ?? undefined
   const group = filters.group ?? record?.group ?? schema?.defaultGroup
   const module = filters.module ?? (kind === "parameters" ? Number(record?.fields.AGTIPO ?? 0) : undefined)
@@ -85,6 +88,8 @@ function CatalogWindow({ kind }: { kind: CatalogKind }) {
     void invalidateCatalogConsumers(cache, kind)
     select(updated.deleted ? undefined : updated.id, { ...scope, search: undefined })
   }
+  if (pageLoading) return <PageLoadingSkeleton />
+
   const actions = <div className="rounded-md border bg-card">
     <h3 className="border-b bg-primary/10 px-2 py-1.5 text-xs font-semibold text-primary">Acciones</h3>
     <div className={kind === "units" ? "flex flex-wrap gap-1 p-2" : "flex flex-wrap gap-1 p-2 @2xl:grid"}>

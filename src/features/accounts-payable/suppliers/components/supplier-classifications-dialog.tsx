@@ -3,6 +3,7 @@ import { useRef, useState } from "react"
 import { supplierClassificationsQueryOptions, supplierKeys } from "@/features/accounts-payable/suppliers/logic"
 import type { Supplier, SupplierClassificationsResponse, SupplierClassificationUpdate } from "@/features/accounts-payable/suppliers/model"
 import { saveSupplierClassifications } from "@/features/accounts-payable/suppliers/services/supplier-service"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
@@ -39,7 +40,8 @@ export function SupplierClassificationsDialog({ supplier, title, onOpenChange }:
     },
     onSettled: () => { pending.current = false },
   })
-  const canModify = Boolean(data?.canWrite) && !save.isPending
+  const readOnly = useReadOnlyCompany()
+  const canModify = !readOnly && Boolean(data?.canWrite) && !save.isPending
   const changed = draft?.rows.some((row, index) => row.code !== draft.before[index])
 
   function transfer(option: Panel["options"][number]) {

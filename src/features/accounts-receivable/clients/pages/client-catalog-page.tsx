@@ -1,3 +1,4 @@
+import { useInlineDraft } from "@/shared/hooks/use-inline-draft"
 import { ClientFiscalAction } from "@/features/accounts-receivable/clients/components/client-fiscal-action"
 import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon"
 import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon"
@@ -45,6 +46,7 @@ export function ClientCatalogPage() {
   const [capture, setCapture] = useState<Capture | null>(null)
   const [removing, setRemoving] = useState<Client | null>(null)
   const activeCapture = capture?.fromId === clientId ? capture : null
+  useInlineDraft(Boolean(activeCapture))
   const {
     windows: panelWindows,
     openWindow: openPanelWindow,

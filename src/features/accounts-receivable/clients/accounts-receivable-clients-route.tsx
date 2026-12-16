@@ -1,12 +1,13 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { redirect } from "react-router"
 
-import { queryClient } from "@/app/providers/query-client"
+import { getCompanyQueryClient } from "@/app/providers/query-client"
 import { paths } from "@/app/router/paths"
 import { clientQueryOptions, firstActiveClientQueryOptions } from "@/features/accounts-receivable/clients/logic"
 import { ClientCatalogPage } from "@/features/accounts-receivable/clients/pages/client-catalog-page"
 
 export async function loader({ params }: LoaderFunctionArgs) {
+  const queryClient = getCompanyQueryClient()
   if (params.clientId === undefined) {
     const firstClient = await queryClient.fetchQuery(firstActiveClientQueryOptions())
     if (!firstClient) return null

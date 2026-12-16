@@ -8,6 +8,7 @@ import type {
   Supplier, SupplierActivityCommand, SupplierActivityItem, SupplierActivityKind, SupplierPanelDefinition,
 } from "@/features/accounts-payable/suppliers/model"
 import { saveSupplierActivity } from "@/features/accounts-payable/suppliers/services/supplier-service"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
@@ -92,7 +93,8 @@ export function SupplierActivityDialog({ supplier, panel, kind, onOpenChange }: 
   const query = useQuery(supplierPanelQueryOptions(supplier.id, panel))
   const items = (query.data?.data.items ?? []) as SupplierActivityItem[]
   const item = items.find(row => row.id === selected) ?? items[0]
-  const canWrite = query.data?.data.detail?.canWrite === true
+  const readOnly = useReadOnlyCompany()
+  const canWrite = !readOnly && query.data?.data.detail?.canWrite === true
   const save = useMutation({
     mutationFn: (command: SupplierActivityCommand) => saveSupplierActivity(supplier.id, kind, command),
     onSuccess: async (result) => {

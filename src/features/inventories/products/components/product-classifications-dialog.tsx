@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
@@ -202,6 +203,7 @@ export function ProductClassificationsDialog({ product, onOpenChange }: ProductC
   })
   const changes = useWatch({ control: form.control, name: "changes" })
   const classification = baseline ?? classificationQuery.data?.data.classification
+  const readOnly = useReadOnlyCompany()
   const groups = classification?.groups.map((group) => {
     const edited = group.options.find((option) => option.code === changes[group.key])
     return {
@@ -242,7 +244,7 @@ export function ProductClassificationsDialog({ product, onOpenChange }: ProductC
   })
 
   function transfer(code: string) {
-    if (!classification?.writable || mutation.isPending || !groupKey || !options.some((option) => option.code === code)) return
+    if (readOnly || !classification?.writable || mutation.isPending || !groupKey || !options.some((option) => option.code === code)) return
     const currentGroup = classification.groups[groupIndex]
     if (!currentGroup || currentGroup.key !== groupKey) return
     const next = { ...changes }
@@ -263,7 +265,7 @@ export function ProductClassificationsDialog({ product, onOpenChange }: ProductC
 
   function save(rebuildFamily: boolean, event?: FormEvent<HTMLFormElement>) {
     return form.handleSubmit((values) => {
-      if (!classification?.writable || mutation.isPending) return
+      if (readOnly || !classification?.writable || mutation.isPending) return
       mutation.mutate({ revision: classification.revision, changes: values.changes, ...(rebuildFamily && { rebuildFamily }) })
     })(event)
   }
@@ -305,7 +307,7 @@ export function ProductClassificationsDialog({ product, onOpenChange }: ProductC
             onSubmit={(event) => void save(false, event)}
           >
             <ClassificationsSelector
-              canTransfer={Boolean(classification.writable && optionCode && options.some(({ code }) => code === optionCode))}
+              canTransfer={Boolean(!readOnly && classification.writable && optionCode && options.some(({ code }) => code === optionCode))}
               group={group}
               groups={groups}
               onGroup={changeGroup}
@@ -325,9 +327,9 @@ export function ProductClassificationsDialog({ product, onOpenChange }: ProductC
               </Alert>
             )}
             <footer className="flex shrink-0 items-center justify-end gap-2">
-              {!classification.writable && <p className="text-muted-foreground">Clasificación disponible para consulta.</p>}
+              {(readOnly || !classification.writable) && <p className="text-muted-foreground">Clasificación disponible para consulta.</p>}
               <Button
-                disabled={!classification.writable || mutation.isPending}
+                disabled={readOnly || !classification.writable || mutation.isPending}
                 onClick={(event) => {
                   if (event.shiftKey) {
                     event.preventDefault()

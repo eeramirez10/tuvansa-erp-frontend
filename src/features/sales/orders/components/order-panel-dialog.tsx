@@ -16,6 +16,7 @@ import { OrderSecondaryActionDesignContent } from "@/features/sales/orders/compo
 import { orderKeys, orderPanelQueryOptions } from "@/features/sales/orders/logic"
 import type { Order, OrderPanelDefinition } from "@/features/sales/orders/model"
 import { updateOrderComments } from "@/features/sales/orders/services/order-service"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
@@ -70,6 +71,7 @@ function QueryState({
 }
 
 function CommentsPanelDialog({ order, panel, onOpenChange }: PanelDialogProps) {
+  const readOnly = useReadOnlyCompany()
   const queryClient = useQueryClient()
   const query = useQuery(orderPanelQueryOptions(order.id, panel.key))
   const data = query.data?.data
@@ -102,11 +104,11 @@ function CommentsPanelDialog({ order, panel, onOpenChange }: PanelDialogProps) {
           isPending={query.isPending}
           reason={data?.reason}
         />
-        {!hasStatus && data && <OrderCommentsContent collectionCurrency={collectionCurrency} exchangeRate={exchangeRate} onCollectionCurrencyChange={setCollectionCurrency} onExchangeRateChange={setExchangeRate} order={order} panel={data} />}
+        {!hasStatus && data && <OrderCommentsContent collectionCurrency={collectionCurrency} exchangeRate={exchangeRate} onCollectionCurrencyChange={setCollectionCurrency} onExchangeRateChange={setExchangeRate} order={order} panel={data} readOnly={readOnly} />}
         {mutation.isError && <Alert variant="destructive"><AlertTitle>No fue posible guardar los comentarios</AlertTitle><AlertDescription>{getApiErrorMessage(mutation.error)}</AlertDescription></Alert>}
         <footer className="flex justify-end gap-1">
-          <Button disabled={hasStatus || mutation.isPending || !Number.isFinite(exchangeRate) || exchangeRate <= 0} onClick={() => mutation.mutate()} size="sm">{mutation.isPending && <Spinner />}OK</Button>
-          <Button disabled={mutation.isPending} onClick={() => onOpenChange(false)} size="sm" variant="outline">Cancelar</Button>
+          {!readOnly && <Button disabled={hasStatus || mutation.isPending || !Number.isFinite(exchangeRate) || exchangeRate <= 0} onClick={() => mutation.mutate()} size="sm">{mutation.isPending && <Spinner />}OK</Button>}
+          <Button disabled={mutation.isPending} onClick={() => onOpenChange(false)} size="sm" variant="outline">{readOnly ? "Cerrar" : "Cancelar"}</Button>
         </footer>
       </ErpDataDialogBody>
     </ErpDataDialog>

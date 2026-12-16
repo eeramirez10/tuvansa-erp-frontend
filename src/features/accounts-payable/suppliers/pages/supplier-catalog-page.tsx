@@ -1,3 +1,4 @@
+import { useInlineDraft } from "@/shared/hooks/use-inline-draft"
 import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon"
 import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon"
 import { HugeiconsIcon } from "@hugeicons/react"
@@ -39,6 +40,7 @@ export function SupplierCatalogPage() {
   const [removing, setRemoving] = useState<Supplier | null>(null)
   const { windows: panelWindows, openWindow: openPanelWindow, closeWindow: closePanelWindow } = useDesktopWindowCollection<SupplierPanelWindow>()
   const activeCapture = capture?.supplierId === supplierId ? capture : null
+  useInlineDraft(Boolean(activeCapture))
 
   const openSupplier = (nextSupplier: Supplier) => {
     void navigate(paths.accountsPayableSupplier(nextSupplier.id))

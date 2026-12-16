@@ -19,6 +19,7 @@ import { Input } from "@/shared/ui/input"
 import { Label } from "@/shared/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group"
 import { ReportSelect } from "@/shared/ui/report-select"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Spinner } from "@/shared/ui/spinner"
 const schema = z.object({ from: z.iso.date(), to: z.iso.date(), branch: z.string(), family: z.string() }).refine(value => value.from <= value.to, { path: ["to"], message: "Hasta debe ser igual o posterior a Desde." })
 function Workspace({ options }: { options: SalesOptions }) {
@@ -77,7 +78,7 @@ function Workspace({ options }: { options: SalesOptions }) {
 }
 export function SalesByFamilyPage() {
   const options = useQuery(salesReportOptionsQuery())
-  if (options.isPending) return <p role="status" className="flex items-center gap-2"><Spinner />Cargando opciones del reporte…</p>
+  if (options.isPending) return <PageLoadingSkeleton />
   if (options.isError) return <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(options.error)}</AlertDescription><Button onClick={() => void options.refetch()}>Reintentar</Button></Alert>
   return <Workspace options={options.data} />
 }

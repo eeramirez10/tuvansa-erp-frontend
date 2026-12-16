@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
@@ -327,6 +328,7 @@ export function ProductOtherDataDialog({ product, onOpenChange }: ProductOtherDa
   const queryOptions = productOtherDataQueryOptions(product.id)
   const query = useQuery(queryOptions)
   const current = query.data?.data.otherData
+  const readOnly = useReadOnlyCompany()
   const [baseline, setBaseline] = useState<ProductOtherData>()
   const editing = baseline !== undefined
   const data = baseline ?? current
@@ -356,7 +358,7 @@ export function ProductOtherDataDialog({ product, onOpenChange }: ProductOtherDa
   }, [editing, setFocus])
 
   function beginEdit() {
-    if (!current?.writable) return
+    if (readOnly || !current?.writable) return
     mutation.reset()
     reset({ changes: {} })
     setBaseline(current)
@@ -370,7 +372,7 @@ export function ProductOtherDataDialog({ product, onOpenChange }: ProductOtherDa
   }
 
   const save = form.handleSubmit(({ changes }) => {
-    if (!baseline || mutation.isPending) return
+    if (readOnly || !baseline || mutation.isPending) return
     const changed: Record<string, ProductOtherDataValue> = {}
     for (const key of baseline.editableFields) {
       const value = changes[key]
@@ -423,7 +425,7 @@ export function ProductOtherDataDialog({ product, onOpenChange }: ProductOtherDa
                   <div className="mt-3 grid gap-2.5">
                     <Button
                       className={actionClass}
-                      disabled={editing || !data.writable}
+                      disabled={readOnly || editing || !data.writable}
                       onClick={beginEdit}
                       title={data.writable ? undefined : "Disponible para productos habilitados para edición"}
                       type="button"

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useNavigate, useParams } from "react-router"
+import { queryClient as sessionClient } from "@/app/providers/query-client"
 import { paths } from "@/app/router/paths"
 import { PostingReversalDialog } from "@/features/accounts-payable/components/posting-reversal-dialog"
 import { webSessionOptions } from "@/features/general-data/users/logic"
@@ -21,6 +22,7 @@ import {
   getPurchaseReceptionCancellationPreview,
 } from "@/features/purchasing/purchase-receptions/services/purchase-reception-service"
 import { companySessionKey } from "@/features/startup/multicia/logic"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert"
 import { DesktopWindowIdentity, useDesktopWindowCollection } from "@/shared/ui/desktop-window-context"
@@ -44,11 +46,12 @@ function cancellationKind(reception: PurchaseReception): PurchaseReceptionCancel
 }
 
 export function PurchaseReceptionCatalogPage() {
+  const readOnly = useReadOnlyCompany()
   const id = Number(useParams().purchaseReceptionId)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: reception } = useQuery({ ...purchaseReceptionQueryOptions(id), enabled: id > 0 })
-  const { data: session } = useQuery(webSessionOptions)
+  const { data: session } = useQuery(webSessionOptions, sessionClient)
   const companyId = Number(sessionStorage.getItem(companySessionKey) ?? "1")
   const canCreate = companyId !== 1 || session?.capabilities.captureMexicoPurchaseReceptions === true
   const [searchOpen, setSearchOpen] = useState(false)
@@ -59,7 +62,7 @@ export function PurchaseReceptionCatalogPage() {
   const { windows: cancellationWindows, openWindow: openCancellation, closeWindow: closeCancellation } = useDesktopWindowCollection<CancellationWindow>()
   const [notice, setNotice] = useState<Notice | null>(null)
   const kind = reception ? cancellationKind(reception) : null
-  const showCancellation = reception && kind
+  const showCancellation = !readOnly && reception && kind
     ? () => openCancellation(`purchase-receptions:${reception.id}:cancel-${kind}`, { id: reception.id, kind })
     : undefined
   const selectLine = reception && !reception.cancelled && reception.lines.length > 0 &&

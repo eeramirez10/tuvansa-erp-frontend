@@ -6,6 +6,7 @@ import FileAddIcon from "@hugeicons/core-free-icons/FileAddIcon"
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon"
 import { HugeiconsIcon } from "@hugeicons/react"
 
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { ErpModuleToolbarPortal } from "@/features/workspace/components/erp-module-toolbar-portal"
 import { Button } from "@/shared/ui/button"
 import { Separator } from "@/shared/ui/separator"
@@ -80,6 +81,7 @@ export function ProductToolbar({
   onPrevious,
   onSearch,
 }: ProductToolbarProps) {
+  const readOnly = useReadOnlyCompany()
   return (
     <ErpModuleToolbarPortal>
       <div
@@ -107,20 +109,20 @@ export function ProductToolbar({
         />
         <Separator className="mx-0.5 h-5" orientation="vertical" />
         <ToolbarButton
-          disabled={disabled}
+          disabled={readOnly || disabled}
           icon={FileAddIcon}
           label="Nuevo producto"
           onClick={onCreate}
         />
         <ToolbarButton
           destructive
-          disabled={disabled || !hasProduct}
+          disabled={readOnly || disabled || !hasProduct}
           icon={Delete01Icon}
           label="Baja de producto"
           onClick={onDelete}
         />
         <ToolbarButton
-          disabled={disabled || !hasProduct || editDisabled}
+          disabled={readOnly || disabled || !hasProduct || editDisabled}
           icon={Edit02Icon}
           label="Editar producto"
           onClick={onEdit}

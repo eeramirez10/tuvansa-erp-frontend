@@ -20,6 +20,7 @@ import { PurchaseReceptionClassificationsDialog } from "@/features/purchasing/pu
 import { PurchaseReceptionDocumentDialog } from "@/features/purchasing/purchase-receptions/components/purchase-reception-document-dialog"
 import { PurchaseReceptionLabelsDialog } from "@/features/purchasing/purchase-receptions/components/purchase-reception-labels-dialog"
 import { PurchaseReceptionPedimentoReportDialog } from "@/features/purchasing/purchase-receptions/components/purchase-reception-pedimento-report-dialog"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { PurchaseReceptionSupplierChangeDialog } from "@/features/purchasing/purchase-receptions/components/purchase-reception-supplier-change-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table"
 
@@ -132,7 +133,8 @@ function Pieces({ panel, reception }: { panel: PurchaseReceptionPanel; reception
   const rows = filteredCode === null ? panel.items : panel.items.filter((row) => row.productCode === filteredCode)
   const selected = rows.find((row) => Number(row.id) === selectedId)
   const selectedCode = selected ? text(selected.productCode) : null
-  const canRename = selected && selected.serialEditable !== false && !reception.cancelled && /^R[AW]\d/.test(reception.number)
+  const readOnly = useReadOnlyCompany()
+  const canRename = !readOnly && selected && selected.serialEditable !== false && !reception.cancelled && /^R[AW]\d/.test(reception.number)
   const totals = rows.reduce<{ pieces: number; quantity: number }>((total, row) => ({
     pieces: total.pieces + numberValue(row.pieces),
     quantity: total.quantity + numberValue(row.quantity),
@@ -150,7 +152,7 @@ function Pieces({ panel, reception }: { panel: PurchaseReceptionPanel; reception
   })
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!editing || save.isPending) return
+    if (readOnly || !editing || save.isPending) return
     const serial = String(new FormData(event.currentTarget).get("serial") ?? "").trim()
     if (serial && serial !== editing.previousSerial) save.mutate({ ...editing, serial })
   }

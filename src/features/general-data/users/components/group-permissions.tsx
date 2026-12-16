@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { queryClient as sessionClient } from "@/app/providers/query-client"
 import { Button } from "@/shared/ui/button"
 import { Input } from "@/shared/ui/input"
 import { Label } from "@/shared/ui/label"
@@ -34,7 +35,7 @@ export function GroupPermissions({ initialGroup }: { initialGroup: number }) {
       Object.entries(changes).map(([key, value]) => ({ key, allowed: override(value) }))),
     onSuccess: result => {
       queryClient.setQueryData(query.queryKey, result)
-      void queryClient.invalidateQueries({ queryKey: webSessionKey })
+      void sessionClient.invalidateQueries({ queryKey: webSessionKey })
       setDraft(null)
       setSaved(true)
     },

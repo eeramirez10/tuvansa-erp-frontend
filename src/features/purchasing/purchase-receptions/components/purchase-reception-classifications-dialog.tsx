@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useId } from "react"
@@ -21,6 +22,8 @@ function ClassificationForm({ panel, onClose }: { panel: PurchaseReceptionClassi
   const formId = useId()
   const cache = useQueryClient()
   const { purchaseReception: { id, number }, summary, items } = panel
+  const readOnly = useReadOnlyCompany()
+  const canWrite = !readOnly && summary.canWrite
   const { control, formState, handleSubmit, reset } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { current: summary.current, revision: summary.revision },
@@ -41,7 +44,7 @@ function ClassificationForm({ panel, onClose }: { panel: PurchaseReceptionClassi
     <ErpDataDialog defaultWidth={460} description={number} title="Clasificadores"
       onOpenChange={(open) => { if (!open && !save.isPending) onClose() }}>
       <ErpDataDialogBody>
-        <form className="grid gap-1" onSubmit={handleSubmit((input) => save.mutate(input))}>
+        <form className="grid gap-1" onSubmit={handleSubmit((input) => { if (canWrite) save.mutate(input) })}>
           {summary.current.map((original, index) => {
             const controlId = `${formId}-${index}`
             const label = summary.labels[index] ?? ""
@@ -53,7 +56,7 @@ function ClassificationForm({ panel, onClose }: { panel: PurchaseReceptionClassi
                 <Controller control={control} name={`current.${index}`} render={({ field }) => {
                   const choice = options.find((item) => item.compositeCode === field.value)
                   return (
-                    <Select disabled={!summary.canWrite || save.isPending} value={field.value}
+                    <Select disabled={!canWrite || save.isPending} value={field.value}
                       onValueChange={(next) => { if (typeof next === "string") field.onChange(next) }}>
                       <SelectTrigger aria-label={label || `Clasificador ${index + 1}`} className="w-full text-[9px]"
                         id={controlId} onBlur={field.onBlur} ref={field.ref} size="sm">
@@ -78,7 +81,7 @@ function ClassificationForm({ panel, onClose }: { panel: PurchaseReceptionClassi
             </AlertDescription></Alert>}
           <footer className="mt-1 flex items-center justify-end gap-2">
             {save.isSuccess && !formState.isDirty && <span className="text-muted-foreground" role="status">Clasificadores guardados</span>}
-            <Button disabled={!summary.canWrite || !formState.isDirty || save.isPending} size="sm" type="submit">
+            <Button disabled={!canWrite || !formState.isDirty || save.isPending} size="sm" type="submit">
               {save.isPending && <Spinner />}Guardar
             </Button>
           </footer>

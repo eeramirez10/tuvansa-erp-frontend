@@ -10,6 +10,8 @@ export type DesktopWindowEntry = {
 
 type DesktopWindowState = {
   windows: DesktopWindowEntry[]
+  inlineDrafts: string[]
+  setInlineDraft: (id: string, open: boolean) => void
   nextZIndex: number
   registerWindow: (id: string, title: string) => void
   unregisterWindow: (id: string) => void
@@ -23,6 +25,10 @@ const initialZIndex = 100
 
 export const useDesktopWindowStore = create<DesktopWindowState>()((set) => ({
   windows: [],
+  inlineDrafts: [],
+  setInlineDraft: (id, open) => set(state => ({
+    inlineDrafts: open ? [...state.inlineDrafts, id] : state.inlineDrafts.filter(draft => draft !== id),
+  })),
   nextZIndex: initialZIndex,
   registerWindow: (id, title) =>
     set((state) => {

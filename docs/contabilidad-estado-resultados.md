@@ -20,10 +20,10 @@ Validación de esta ampliación: lint/typecheck/build, navegador con datos reale
 
 ## Flujo de México
 
-1. Abrir Estado de resultados. La ventana Estado de resultados — México muestra Sucursal 01 — México y Ejercicio de sólo lectura.
-2. Elegir Mes entre enero y diciembre; el ejercicio procede de la configuración de la API. OK genera el reporte.
+1. Abrir Estado de resultados y elegir México. La ventana Estado de resultados — México muestra Sucursal 01 — México y los ejercicios disponibles.
+2. Elegir el ejercicio publicado por la API y el mes entre enero y diciembre. OK genera el reporte.
 3. La vista presenta concepto, importe mensual, porcentaje mensual, acumulado y porcentaje acumulado, con totales, utilidades y conciliación. Conserva el formato del Excel, negativos en rojo, bordes y subtotales.
-4. Parámetros permite cambiar el mes y regenerar. No hay selector de otra sucursal ni de otro ejercicio.
+4. Parámetros permite cambiar el ejercicio y el mes de México para regenerar. Los cierres de 2021 a 2025 aparecen conforme estén disponibles en `options.years`. El reporte conserva el ejercicio actual cuando la API entrega únicamente `options.year`.
 5. Imprimir / Guardar PDF abre la impresión limpia del navegador: Carta, escala 100%, sin encabezados/pies del navegador. El documento incluye su propia numeración.
 6. Formato PROSCAI abre los parámetros históricos Cuentas/Mes/Nivel, con el calendario anterior de 24 periodos. Cada formato tiene su propia consulta y parámetros; no se reutiliza un resultado entre calendarios diferentes.
 

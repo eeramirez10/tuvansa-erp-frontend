@@ -1,16 +1,37 @@
+import { QueryClientProvider, useQuery } from "@tanstack/react-query"
 import { useLayoutEffect, useRef, useState } from "react"
-import { Outlet, useLocation, useMatch } from "react-router"
+import { useLocation, useMatch } from "react-router"
+import { getCompanyQueryClient, queryClient } from "@/app/providers/query-client"
+import { PageNavigationOutlet } from "@/app/router/page-navigation-outlet"
 import { paths } from "@/app/router/paths"
 import { ProscaiMenu } from "@/features/general-data/users/components/proscai-menu"
+import { ActiveCompany } from "@/features/startup/multicia/active-company"
+import { companyContextQueryOptions, isReadOnlyCompany } from "@/features/startup/multicia/logic"
+import type { CompanyContext } from "@/features/startup/multicia/model"
 
 import { ErpModuleNavigation } from "@/features/workspace/components/erp-module-navigation"
 import { ReportsMenu } from "@/features/reports/components/reports-menu"
 import { globalReportModules } from "@/features/reports/model"
 import { getErpModuleForPath } from "@/features/workspace/module-routes"
+import { readTabCompanyId } from "@/shared/api/company-storage"
 import { DesktopWindowArea } from "@/shared/ui/desktop-window-context"
 import { DesktopWindowTaskbar } from "@/shared/ui/desktop-window-taskbar"
 
 export function ErpLayout() {
+  const id = readTabCompanyId()
+  const company = useQuery({ ...companyContextQueryOptions(id ?? 0), enabled: id !== undefined }, queryClient)
+  if (!company.data) return null
+  return (
+    <QueryClientProvider client={getCompanyQueryClient()}>
+      <ActiveCompany value={company.data}>
+        <CompanyLayout company={company.data} />
+      </ActiveCompany>
+    </QueryClientProvider>
+  )
+}
+
+function CompanyLayout({ company }: { company: CompanyContext }) {
+  const readOnly = isReadOnlyCompany(company)
   const { pathname } = useLocation()
   const activeModule = getErpModuleForPath(pathname)
   const compact = Boolean(useMatch(`${paths.generalData}/*`))
@@ -45,9 +66,10 @@ export function ErpLayout() {
         className={`top-0 z-10 min-w-0 border-b bg-background/95 backdrop-blur ${compact ? "sticky" : "lg:sticky"}`}
       >
         <ProscaiMenu
+          company={company}
           compact={compact}
-          globalMenus={!compact && globalReportModules.map(moduleId => <ReportsMenu key={moduleId} moduleId={moduleId} />)}
-          contextualMenus={activeModule && !globalReportModules.includes(activeModule)
+          globalMenus={!readOnly && !compact && globalReportModules.map(moduleId => <ReportsMenu key={moduleId} moduleId={moduleId} />)}
+          contextualMenus={!readOnly && activeModule && !globalReportModules.includes(activeModule)
             ? <ReportsMenu key={activeModule} moduleId={activeModule} />
             : null}
         />
@@ -55,7 +77,7 @@ export function ErpLayout() {
       </header>
       <main className="@container/erp flex w-full min-w-0 flex-1 flex-col p-2">
         <DesktopWindowArea insets={compact ? windowInsets : null}>
-          <Outlet />
+          <PageNavigationOutlet />
         </DesktopWindowArea>
       </main>
       <DesktopWindowTaskbar ref={taskbarRef} />

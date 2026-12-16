@@ -19,6 +19,7 @@ import { Button } from "@/shared/ui/button"
 import { DesktopWindowIdentity } from "@/shared/ui/desktop-window-context"
 import { ErpDataDialog, ErpDataDialogBody } from "@/shared/ui/erp-data-dialog"
 import { Input } from "@/shared/ui/input"
+import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 import { Spinner } from "@/shared/ui/spinner"
 
 const schema=z.object({accounts:z.literal("8"),month:z.number().int().min(1).max(24),level:z.number().int().min(1).max(8)})
@@ -67,7 +68,7 @@ function Workspace({ options, onFormatChange }: {options:IncomeStatementOptions;
 }
 function ProscaiIncomeStatementPage({onFormatChange}:{onFormatChange:(format:IncomeStatementFormat)=>void}) {
   const options=useQuery(incomeStatementOptionsQuery())
-  if (options.isPending) return <p className="flex items-center gap-2" role="status"><Spinner/>Cargando ejercicio contable…</p>
+  if (options.isPending) return <PageLoadingSkeleton />
   if (options.isError) return <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(options.error)}</AlertDescription><Button size="sm" onClick={()=>void options.refetch()}>Reintentar</Button></Alert>
   return <Workspace options={options.data} onFormatChange={onFormatChange}/>
 }

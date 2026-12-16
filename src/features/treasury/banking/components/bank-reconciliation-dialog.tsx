@@ -14,6 +14,7 @@ import { BankReconciliationDetail } from "@/features/treasury/banking/components
 import { bankAccountKeys, bankMoney, bankPanelQueryOptions } from "@/features/treasury/banking/logic"
 import type { BankAccount, BankPanel, BankPostdateInput, BankReconciliationInput, BankTransitInput } from "@/features/treasury/banking/model"
 import { registerBankReconciliation, setBankPostdate, setBankTransit } from "@/features/treasury/banking/services/bank-account-service"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { getApiErrorMessage } from "@/shared/api/api-error"
 import { Alert, AlertDescription } from "@/shared/ui/alert"
 import { Button } from "@/shared/ui/button"
@@ -84,6 +85,7 @@ function ReconciliationDraft({ data, locked, saving, changingTransit, onClose, o
   onDetail: (movementId: number) => void
   onPrintCheck: (movementId: number) => void
 }) {
+  const readOnly = useReadOnlyCompany()
   const dateId = useId()
   const balanceId = useId()
   const queryClient = useQueryClient()
@@ -124,7 +126,7 @@ function ReconciliationDraft({ data, locked, saving, changingTransit, onClose, o
     resolver: zodResolver(reconciliationSchema({ earliest, latest, projected })),
     defaultValues: { statementDate: "", statementBalance: "" },
   })
-  const disabled = locked || changed || projected === null || movementIds.length === 0
+  const disabled = readOnly || locked || changed || projected === null || movementIds.length === 0
   const selectionColumn: BankPanelColumn = {
     label: "Sel.",
     key: "selected",
@@ -133,7 +135,7 @@ function ReconciliationDraft({ data, locked, saving, changingTransit, onClose, o
       if (id === null || !movements.has(id)) return null
 
       return <Checkbox aria-label={`Seleccionar movimiento ${String(row.policyNumber || id)}`}
-        checked={selected.has(id)} disabled={locked} onCheckedChange={(checked) => {
+        checked={selected.has(id)} disabled={readOnly || locked} onCheckedChange={(checked) => {
           setSelected((previous) => {
             const next = new Set(previous)
             if (checked === true) next.add(id)
@@ -175,7 +177,7 @@ function ReconciliationDraft({ data, locked, saving, changingTransit, onClose, o
       {bankBalance !== null && projected === null && <p className="text-destructive" role="alert">El saldo proyectado excede el rango permitido.</p>}
       {movements.size === 0 && <p className="text-muted-foreground" role="status">Sin movimientos disponibles para conciliar.</p>}
       {print.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(print.error)}</AlertDescription></Alert>}
-      <fieldset className="grid min-w-0 gap-1.5 sm:grid-cols-2" disabled={locked || movements.size === 0}>
+      <fieldset className="grid min-w-0 gap-1.5 sm:grid-cols-2" disabled={readOnly || locked || movements.size === 0}>
         <div className="grid content-start gap-1">
           <Label htmlFor={dateId}>Fecha de estado de cuenta</Label>
           <Input aria-describedby={errors.statementDate ? `${dateId}-error` : undefined}
@@ -199,7 +201,7 @@ function ReconciliationDraft({ data, locked, saving, changingTransit, onClose, o
           </Button>
           <Button disabled={locked || focusedId === null || focused?.canPrintCheck !== true} size="xs" type="button" variant="outline"
             onClick={() => { if (focusedId !== null) onPrintCheck(focusedId) }}>Imprimir Cheque</Button>
-          <Button disabled={locked || focused?.canChangeTransit !== true} size="xs" type="button" variant="outline"
+          <Button disabled={readOnly || locked || focused?.canChangeTransit !== true} size="xs" type="button" variant="outline"
             aria-pressed={focused?.inTransit === "*"} onClick={async () => {
               if (!focused || typeof focused.movementId !== "number") return
               const movementId = focused.movementId
@@ -219,7 +221,7 @@ function ReconciliationDraft({ data, locked, saving, changingTransit, onClose, o
             size="xs" type="button" variant="outline">Filtra tránsito</Button>
           <Button disabled={locked || focused?.canViewDetail !== true || focusedId === null} size="xs" type="button" variant="outline"
             onClick={() => { if (focusedId !== null) onDetail(focusedId) }}>Detalle</Button>
-          <Button disabled={locked || policyId === null || typeof postdateRevision !== "number"} size="xs" type="button" variant="outline"
+          <Button disabled={readOnly || locked || policyId === null || typeof postdateRevision !== "number"} size="xs" type="button" variant="outline"
             onClick={() => {
               if (focusedId === null || policyId === null || typeof postdateRevision !== "number") return
               const currentDate = datePart(focused?.postdatedAt)

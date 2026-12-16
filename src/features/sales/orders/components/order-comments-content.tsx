@@ -10,6 +10,7 @@ type CommentsContentProps = {
   collectionCurrency: "DOLARES" | "PESOS"
   onExchangeRateChange: (value: number) => void
   onCollectionCurrencyChange: (value: "DOLARES" | "PESOS") => void
+  readOnly: boolean
 }
 type DeliveryBranch = {
   code?: unknown
@@ -49,7 +50,7 @@ function CommentField({ label, value, className, numeric = false }: {
   )
 }
 
-export function OrderCommentsContent({ order, panel, exchangeRate, collectionCurrency, onExchangeRateChange, onCollectionCurrencyChange }: CommentsContentProps) {
+export function OrderCommentsContent({ order, panel, exchangeRate, collectionCurrency, onExchangeRateChange, onCollectionCurrencyChange, readOnly }: CommentsContentProps) {
   const comment = panel.items[0] ?? {}
   const summary = panel.summary ?? {}
   const branches = Array.isArray(summary.deliveryBranches) ? summary.deliveryBranches as DeliveryBranch[] : []
@@ -72,7 +73,7 @@ export function OrderCommentsContent({ order, panel, exchangeRate, collectionCur
 
         {orderDiscounts.map((discount, index) => <CommentField className="col-span-2" key={index} label={`Descto ${index + 1}`} numeric value={decimal(discount)} />)}
         <CommentField className="col-span-2" label="Depto" value={summary.department} />
-        <label className="col-span-2 grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] items-center gap-1"><span className="whitespace-nowrap text-right">T.C.</span><Input className="h-5 min-w-0 px-1 text-right text-[9px] tabular-nums" min="0.000001" onChange={event => onExchangeRateChange(event.target.valueAsNumber)} step="0.0001" type="number" value={exchangeRate} /></label>
+        <label className="col-span-2 grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] items-center gap-1"><span className="whitespace-nowrap text-right">T.C.</span><Input className="h-5 min-w-0 px-1 text-right text-[9px] tabular-nums" min="0.000001" readOnly={readOnly} onChange={event => onExchangeRateChange(event.target.valueAsNumber)} step="0.0001" type="number" value={exchangeRate} /></label>
 
         <CommentField className="col-span-2" label="Volumen" numeric value={decimal(summary.volume)} />
         <CommentField className="col-span-2" label="Peso" numeric value={decimal(summary.weight)} />
@@ -83,7 +84,7 @@ export function OrderCommentsContent({ order, panel, exchangeRate, collectionCur
         <CommentField className="col-span-2" label="Plazo" value={summary.termsDays} />
         <CommentField className="col-span-2" label="Comisión" numeric value={decimal(summary.commission)} />
         <label className="col-span-4 flex items-center justify-center gap-1 whitespace-nowrap"><Checkbox checked={Boolean(summary.noPartialDeliveries)} disabled /><span>No acepta entregas parciales</span></label>
-        <label className="col-span-4 grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] items-center gap-1"><span className="whitespace-nowrap text-right">Moneda de cobro</span><select className="h-5 min-w-0 border border-input bg-background px-1 text-[9px]" onChange={event => onCollectionCurrencyChange(event.target.value as "DOLARES" | "PESOS")} value={collectionCurrency}><option value="PESOS">PESOS</option><option value="DOLARES">DOLARES</option></select></label>
+        <label className="col-span-4 grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] items-center gap-1"><span className="whitespace-nowrap text-right">Moneda de cobro</span><select className="h-5 min-w-0 border border-input bg-background px-1 text-[9px]" disabled={readOnly} onChange={event => onCollectionCurrencyChange(event.target.value as "DOLARES" | "PESOS")} value={collectionCurrency}><option value="PESOS">PESOS</option><option value="DOLARES">DOLARES</option></select></label>
 
         <CommentField className="col-span-2" label="Transporte" value={summary.transportationCode} />
         <CommentField className="col-span-6" label="" value={summary.transportation} />

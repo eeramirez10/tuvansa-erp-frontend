@@ -45,11 +45,7 @@ export const invoiceQueryOptions = (invoiceId: number) => queryOptions({
 
 export const firstInvoiceQueryOptions = () => queryOptions({
   queryKey: invoiceKeys.first(),
-  queryFn: async ({ signal }) => {
-    const invoice = await getFirstInvoice(signal)
-    if (invoice === null) throw new Error("No hay facturas disponibles")
-    return invoice
-  },
+  queryFn: ({ signal }) => getFirstInvoice(signal),
 })
 
 export const invoiceByNumberQueryOptions = (invoiceNumber: string) => queryOptions({

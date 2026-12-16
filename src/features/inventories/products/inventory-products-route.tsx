@@ -1,7 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router"
 import { redirect } from "react-router"
 
-import { queryClient } from "@/app/providers/query-client"
+import { getCompanyQueryClient } from "@/app/providers/query-client"
 import { paths } from "@/app/router/paths"
 import {
   firstActiveProductQueryOptions,
@@ -10,6 +10,7 @@ import {
 import { ProductCatalogPage } from "@/features/inventories/products/pages/product-catalog-page"
 
 export async function loader({ params }: LoaderFunctionArgs) {
+  const queryClient = getCompanyQueryClient()
   if (params.productId === undefined) {
     const firstProduct = await queryClient.fetchQuery(firstActiveProductQueryOptions())
     if (!firstProduct) return null

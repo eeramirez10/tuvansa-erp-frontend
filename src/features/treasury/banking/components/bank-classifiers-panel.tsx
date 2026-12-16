@@ -1,3 +1,4 @@
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Controller, useForm } from "react-hook-form"
@@ -29,6 +30,8 @@ export function BankClassifiersPanel({ accountId, data }: { accountId: number; d
     resolver: zodResolver(schema),
     defaultValues: { values: groups.map(({ value }) => value ?? "") },
   })
+  const branchReadOnly = useReadOnlyCompany()
+  const readOnly = branchReadOnly || data.readOnly
   const save = useMutation({
     mutationFn: (values: string[]) => saveBankClassifiers(accountId, Number(data.summary?.revision ?? 0), values),
     onSuccess: async () => {
@@ -39,7 +42,7 @@ export function BankClassifiersPanel({ accountId, data }: { accountId: number; d
   const noOptions = groups.every(({ value, items }) => !value && items.length === 0)
 
   return (
-    <form className="mx-auto grid w-full max-w-md gap-2" onSubmit={handleSubmit(({ values }) => { save.mutate(values) })}>
+    <form className="mx-auto grid w-full max-w-md gap-2" onSubmit={handleSubmit(({ values }) => { if (!readOnly) save.mutate(values) })}>
       {groups.map((group, index) => {
         const options = group.items.map(({ code, description }) => ({ value: code, label: `${code} ${description}` }))
         if (group.value && !options.some(({ value }) => value === group.value)) {
@@ -50,7 +53,7 @@ export function BankClassifiersPanel({ accountId, data }: { accountId: number; d
             const items = [{ value: "-", label: "Sin clasificador" }, ...options]
             return <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-1">
               <Label htmlFor={`bank-classifier-${accountId}-${index}`}>{labels[index]}</Label>
-              <Select disabled={data.readOnly || save.isPending || options.length === 0}
+              <Select disabled={readOnly || save.isPending || options.length === 0}
                 items={items} onValueChange={(value) => field.onChange(value === "-" ? "" : value)} value={field.value || "-"}>
                 <SelectTrigger className="w-full" id={`bank-classifier-${accountId}-${index}`} size="sm"><SelectValue /></SelectTrigger>
                 <SelectContent>{items.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
@@ -62,7 +65,7 @@ export function BankClassifiersPanel({ accountId, data }: { accountId: number; d
       {noOptions && <p className="text-muted-foreground">El catálogo de Bancos no tiene opciones de clasificación.</p>}
       {save.isError && <Alert variant="destructive"><AlertDescription>{getApiErrorMessage(save.error)}</AlertDescription></Alert>}
       <div className="flex justify-end">
-        <Button disabled={noOptions || data.readOnly || !isDirty || save.isPending} size="sm" type="submit">Guardar Todos</Button>
+        <Button disabled={noOptions || readOnly || !isDirty || save.isPending} size="sm" type="submit">Guardar Todos</Button>
       </div>
     </form>
   )

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import type { ClientPanelDefinition } from "@/features/accounts-receivable/clients/model"
+import { useReadOnlyCompany } from "@/features/startup/multicia/active-company"
 import { Badge } from "@/shared/ui/badge"
 import { Button } from "@/shared/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card"
@@ -12,6 +13,7 @@ type ClientPanelButtonsProps = {
 }
 
 export function ClientPanelButtons({ title, panels, onSelect, children }: ClientPanelButtonsProps) {
+  const readOnly = useReadOnlyCompany()
   return (
     <Card size="sm">
       <CardHeader className="border-b"><CardTitle>{title}</CardTitle></CardHeader>
@@ -19,6 +21,7 @@ export function ClientPanelButtons({ title, panels, onSelect, children }: Client
         {panels.map((panel) => (
           <Button
             className="w-full justify-between"
+            disabled={readOnly && panel.key === "block-status"}
             key={panel.key}
             onClick={() => onSelect(panel)}
             size="xs"
