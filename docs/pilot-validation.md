@@ -240,5 +240,27 @@ registrada arriba.
 
 La API pasó lint, build y 566 pruebas. El frontend pasó lint, typecheck
 y build, que reportó el aviso de tamaño de los paquetes de Excel y PDF.
-La publicación coordinada está pendiente de indicación expresa. El
-piloto conserva sus revisiones, base y folios actuales.
+Al concluir este cotejo, el piloto seguía sirviendo las revisiones de
+partida y conservaba la base y los folios registrados arriba.
+
+### Preparación de la publicación solicitada
+
+La imagen de API del candidato se construyó en el servidor del piloto
+con ID `sha256:09442e03683cacce9b9169325bad4360d6642fdc0072729eee219c860030a3d5`.
+Se comprobó la disponibilidad de la imagen anterior y de la versión
+`3f9110dc2f5003e4` de Hosting para restaurar el servicio si falla el pase.
+El sitio siguió sirviendo `index-D-8zSemF.js` durante la comprobación.
+
+Playwright emitió `PQ000014 → RQ00053 → FQ001202` en la copia PostgreSQL
+aislada. Se comprobó el saldo de $58 MXN, IVA de $8 MXN, una salida de
+una pieza y un cargo. REA observó los vínculos y el estado **Pendiente de
+timbrar** en `ev_5b4465c4afa4682941214c1a6cab26e1de0a29c565c3be9b75c7cd2f6f0c947f`.
+El intento de iniciar sesión en la URL del piloto con la credencial
+guardada devolvió 401. La consulta autenticada en la URL queda pendiente
+de una sesión válida.
+
+El histórico PostgreSQL del piloto muestra los mayores sufijos
+`22084` para `P`, `64184` para `FA` y `86197` para `FE`. Para
+activar esas series nativas se necesita el cierre de emisión en OMNIS y
+la confirmación de los consecutivos por Operación. Queda por confirmar
+qué circuito se habilita en la publicación solicitada.
