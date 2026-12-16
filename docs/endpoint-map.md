@@ -1,5 +1,7 @@
 # Mapa de vistas, controles y endpoints
 
+Usa este mapa para preparar la [matriz de validación del piloto](pilot-validation.md).
+
 ## Inicio y MULTICIA
 
 Sin sesión, la raíz del ERP abre `/ingresar`. Tras iniciar sesión, `/inicio`

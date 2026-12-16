@@ -1,0 +1,104 @@
+# Validación del pase al piloto
+
+Registra la fecha, la URL del piloto, el SHA completo de la API y del frontend
+validados en desarrollo y la revisión de Docker y Hosting que realmente atiende
+la URL. Comprueba el directorio y la rama de los procesos locales en 3000 y 5173
+y la URL de API desde el navegador. Confirma que se conserva la base del piloto
+y verifica el origen de la configuración privada de Factura Digital en la API.
+
+## Matriz por módulo, acción, rol y multicía
+
+Usa el [mapa de vistas, controles y endpoints](endpoint-map.md) para desglosar
+cada fila en una por acción visible, rol o grupo efectivo y multicía
+habilitada en desarrollo. Añade las acciones de las fichas y reportes que
+publique el candidato y comprueba también el bloqueo para el rol sin permiso.
+Usa el código real de la multicía, el permiso efectivo y el almacén aplicable.
+Incluye resultados de otras compañías cuando cambien los permisos, tipos de
+movimiento, fechas o referencias. Conserva una fila para cada combinación
+aplicable con evidencia de ambos entornos.
+
+| Módulo | Acción | Rol o permiso de referencia | Multicía inicial | Resultado esperado |
+| --- | --- | --- | --- | --- |
+| Inicio y multicía | Ingresar, seleccionar compañía, cambiar de compañía, abrir vínculo directo, cerrar sesión | Usuario web | México y cada compañía habilitada | Sesión, permisos y contexto correctos por pestaña |
+| Datos Generales | Buscar y consultar Empresa, catálogos, Comportamientos, tipos y usuarios | Usuario con acceso de consulta | México y referencias compartidas | Fichas, filtros y restricciones correctos |
+| Datos Generales | Alta, Cambio, Duplica y Baja de catálogos y tipos donde aplique | Mantenimiento de catálogos, `ECIA#4/37` o `ECIA#4/38` para tipos | México | Ficha guardada, revisión y referencias verificadas después de cada acción |
+| Datos Generales | Cambiar Empresa, Comportamientos, usuarios y permisos de grupo | Administrador autorizado para la pantalla | México | La siguiente consulta y los módulos consumidores reflejan el cambio; comprobar revocación donde aplique |
+| Pedidos | Nuevo pedido, seleccionar almacén, guardar y buscar por folio | Capturista con `WEB_SALES_MX_CAPTURE` | México | Abre captura, usa fecha y serie efectivas y reabre como Pedido con precio de lista |
+| Pedidos | Buscar, consultar ficha, auxiliares, comentarios, partidas e imprimir | Usuario de Pedidos con acceso a la acción | México | Coinciden el documento, los filtros, las partidas y los vínculos |
+| Pedidos | Editar, Duplicar, Cotiz, Autorizar, desautorizar, asignar y Eliminar cuando aplique | Editor, autorizador con `MPED5` y responsable de asignación o baja según la acción | México | Recarga confirma estado, cantidades, folio y restricciones antes y después de operar |
+| Facturación | Buscar, consultar, imprimir y editar piezas cuando aplique | Usuario autorizado de Facturación | México | Se conservan la ficha, el formato y los datos de partidas |
+| Facturación | Facturar, cancelar remisión y convertir Tiket > Factura | Facturista o responsable de cancelación con permiso | México | Comprueba cantidades, serie destino, vínculos de pedido/remisión/factura, existencias y saldo |
+| Facturación | Sellar en sandbox, recuperar resultado y descargar XML | Facturista con permiso y folio FQ habilitado | México | La API usa Factura Digital sandbox y la ficha conserva el resultado |
+| Facturación | Calcular, revisar y generar liquidación de camión | Usuario con `EFACT#13/76` | México | Revisión y comprobante de devoluciones, proveedores, sucursales y documentos vinculados |
+| Órdenes de compra | Alta, buscar, consultar, cambiar, autorizar o confirmar, cotizar y cancelar o dar de baja cuando aplique | Capturista, comprador o autorizador según la acción | México y cada compañía habilitada | Tipo, almacén, autorización, comportamiento 68 y cantidades abiertas |
+| Recepciones | Alta desde la orden, buscar, consultar, modificar y cancelar | Capturista con `WEB_REC_MX_CAPTURE` o responsable con permiso | México y cada compañía habilitada | Entrada de almacén, saldo y pendientes de orden; contrapartida al cancelar |
+| Inventarios | Buscar, consultar, dar de alta, cambiar y dar de baja producto cuando aplique | Consulta o mantenimiento de Inventarios | México y cada compañía habilitada | Ficha, restricciones, almacén, lista, clasificación y kardex |
+| Inventarios | Capturar, consultar, imprimir y cancelar movimientos | Capturista o responsable de Inventarios | México y cada compañía habilitada | Folios, almacenes, existencias y capas PEPS según el tipo |
+| Cuentas por cobrar | Alta, Cambio, Baja, Bloquear, buscar, consultar y Verifica fiscal | Operador de clientes o consulta fiscal con permiso | México y cada compañía habilitada | Ficha, elegibilidad, saldo y proveedor fiscal efectivo |
+| Cuentas por cobrar | Cobrar, consultar y revertir un cobro cuando aplique | Responsable de cobranza | México y cada compañía habilitada | Saldo, aplicaciones y pólizas originales o compensatorias |
+| Cuentas por pagar | Alta, Cambio, Baja, buscar, consultar, clasificar y mantener eventos o contactos | Operador de proveedores | México y cada compañía habilitada | Recarga confirma ficha y referencias; filtros y consultas conservan alcance |
+| Cuentas por pagar | Paga, consultar y revertir cuando aplique | Responsable de pagos | México y cada compañía habilitada | Saldo, aplicación, movimiento bancario y póliza |
+| Bancos | Alta, Cambio, Baja, busca, consulta, conciliación, impresión y traspasos | Operador de Bancos o usuario de consulta según la acción | México y cada compañía habilitada | Cuenta, conciliación, saldos, cargos, abonos y pólizas relacionadas |
+| Contabilidad | Buscar, consultar, dar de alta, editar, duplicar, aplicar o reversar donde aplique | Operador o responsable de pólizas según la acción | México y cada compañía habilitada | Vigencia, asientos, auxiliares y balance de la póliza |
+| Reportes de cada módulo | Buscar, filtrar, consultar, exportar e imprimir según el reporte | Usuario con permiso del reporte | México, compañías habilitadas y consolidado cuando aplique | Filtros, rango, alcance, cifras y formato corresponden a lo solicitado |
+
+Usa este formato para registrar cada ejecución. Una prueba previa se puede citar
+como antecedente con sus versiones y entorno. Marca como pendiente toda ejecución
+que todavía se requiera en el candidato.
+
+| Módulo y vista | Acción | Rol y permiso | Multicía y almacén | Desarrollo | URL piloto | Evidencia y estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pedidos | Nuevo pedido → seleccionar Almacén | Capturista con `WEB_SALES_MX_CAPTURE` | México, almacén efectivo | Pendiente | Pendiente | Registrar código del almacén y tipo de movimiento |
+| Pedidos | Documento → Pedido → Comentarios → OK | Capturista con `WEB_SALES_MX_CAPTURE` | México, almacén efectivo | Pendiente | Pendiente | Registrar folio, tipo, cantidad y precio de lista |
+| Pedidos | Buscar pedido → abrir el folio guardado | Capturista con acceso de lectura | México, almacén efectivo | Pendiente | Pendiente | Verificar ficha y partida después de consultar |
+
+## Cómo comprobar cada acción
+
+- Ejecuta la acción en desarrollo y en la URL piloto mediante Playwright. Usa
+  REA para registrar la ruta, el control visible, la respuesta de red y el
+  resultado observado. Guarda referencias a la evidencia y evita exponer datos
+  sensibles en reportes, trazas o capturas versionadas.
+- Para altas y cambios, guarda y vuelve a consultar por clave o folio en una
+  ficha nueva. Para cancelaciones y bajas, usa un registro de prueba y consulta
+  el nuevo estado junto con movimientos de inventario, saldos, pólizas y demás
+  vínculos que cambien. Comprueba también los casos permitidos y bloqueados por
+  permisos, comportamientos, fecha, almacén, tipo o conversión.
+- Para Factura Digital, coteja el proveedor sandbox, el folio autorizado y un
+  resultado persistido que se pueda volver a consultar. En el ERP, comprueba
+  **Facturación → Sellar** y vuelve a abrir la factura. Registra la versión
+  del servicio y el resultado sin incluir configuración privada ni llaves.
+- Registra **Conforme**, **Falla** o **Pendiente** para cada entorno. El pase
+  queda pendiente ante una acción que funciona en desarrollo y falla en el
+  piloto, o ante una combinación aplicable sin verificar.
+
+## Comprobación del 16 de diciembre de 2026
+
+La API local en `3000` y Vite en `5173` se ejecutaron desde los repositorios
+principales en `fix/piloto-paridad-desarrollo`. Se comprobó la respuesta de
+`/health` y el proxy de Vite. Playwright comprobó que una visita sin sesión a
+`/pedidos` abre el formulario de ingreso. REA observó ese formulario
+(`ev_d96fe1af2106ebc7af9c393d2aa9e5850f5592d805c2cc744d924d9974928487`).
+Las revisiones de partida fueron
+`04ea78602cd6412a6f4836e3ff81cc9d204b0e83` (API) y
+`d2e42f3648b62f4fc196246c12e3c52f4a82b68c` (frontend).
+
+La [URL piloto](https://tuvansa-erp.web.app) sirvió Hosting
+`3f9110dc2f5003e4`, asociado a
+`0652a2d46100a59ce18bb04a7ac4f9124154c76b` en el registro del pase del 15 de
+diciembre. El navegador cargó `index-D-8zSemF.js` y llamó a la API del piloto,
+cuya imagen activa correspondía a
+`5b807a684fb3809ce977a4766d826d10a4ba15cd`. El registro anterior documenta
+70 consultas en QA y el cotejo de las siete sucursales. Esas revisiones
+desplegadas incorporan cambios posteriores a los SHA de partida locales.
+
+| Módulo y vista | Acción | Rol y permiso | Multicía y almacén | Desarrollo | URL piloto | Evidencia y estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| Datos Generales | Buscar, duplicar y volver a consultar FQ, RQ y PQ | Administrador de catálogos, `ECIA#4/37` | México | Pendiente | Conforme | Playwright verificó las tres altas y sus destinos. Se conservaron los consecutivos previamente usados. |
+| Pedidos | Nuevo pedido → seleccionar Almacén | Capturista de grupo 16, `WEB_SALES_MX_CAPTURE` | México, 15 | Pendiente | Conforme | Playwright reprodujo `409 ORDER_TEST_MOVEMENT_REQUIRED`. Tras preparar el catálogo, obtuvo 200 y seleccionó el almacén 15 con el tipo PQ. |
+| Pedidos | Guardar y reabrir por folio | Capturista de grupo 16, `WEB_SALES_MX_CAPTURE` | México, 15 | Pendiente | Conforme | Playwright comprobó el alta 201 y la consulta 200 de `PQ000003` como Pedido, con una unidad a precio de lista. REA observó la ficha reabierta (`ev_61fb1f87981bf0ebd9502b1ff2b8a1a93d002194c70eda5a5f07d07e3f449812`). |
+| Facturación | Verificar Factura Digital desde Sellar | Facturista autorizado | México | Pendiente | Pendiente | La API indica entorno sandbox y el timbrado está deshabilitado. La llave privada sandbox y el folio habilitado estaban ausentes del proceso activo. |
+
+PROSCAI/OMNIS de German Pruebas mostró en vivo la ficha de Pedidos. El recorrido
+nativo de **Nuevo → Almacén → Captura → Comentarios** se cotejó con la evidencia
+previa de `orders-create-sql-new-version.md` del backend. La ejecución nativa
+completa y las demás combinaciones de la matriz quedan pendientes para este pase.

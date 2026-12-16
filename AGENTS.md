@@ -58,6 +58,13 @@
 - Comprueba estados de carga, error, vacío, paginación y scroll.
 - No incluyas secretos, `.env`, capturas con datos sensibles ni artefactos de build.
 
+## Paridad entre desarrollo y el piloto
+
+- Cada flujo disponible en desarrollo debe poder probarse de principio a fin en la URL del piloto. Esto aplica a todos los módulos y abarca altas, cambios, consultas, búsquedas, autorizaciones, cancelaciones y bajas donde correspondan, incluidos los permisos, validaciones y efectos sobre documentos relacionados.
+- Parte de `integrate/erp-consolidado` en frontend y API. Conserva los cambios locales pendientes y comprueba que el piloto sirve las revisiones exactas de ambos repositorios que se validaron en desarrollo.
+- Completa la [matriz de pase al piloto](docs/pilot-validation.md) con Playwright y REA. Una acción que funciona en desarrollo y falla en el piloto deja el pase pendiente.
+- Durante esta fase conserva la base actual del piloto y sus folios. Reserva el reinicio de la base para la salida definitiva a producción, con respaldo y en la ventana autorizada.
+
 ## Continuidad REA en otra instalación
 
 - Comenzar por [docs/REA-START-HERE.md](docs/REA-START-HERE.md) y la skill del repositorio `.agents/skills/proscai-web-rea/SKILL.md`.
