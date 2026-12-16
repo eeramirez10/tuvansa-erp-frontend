@@ -140,3 +140,9 @@ ya exportados. La conexión directa por ODBC de 32 bits confirmó el servidor
 `33327`. El escritorio abrió German Pruebas y devolvió `SQL LOGIN-7` al
 intentar establecer la conexión DSN. Queda pendiente repetir la selección y
 la ficha de conversión en la interfaz nativa.
+
+Para el cotejo visual, el operador abrió directamente
+`C:/PROSCAI/proscai_German - pruebas.LBR`. Se confirmó el archivo cargado
+en OMNIS y la conexión local en el puerto `3306`. La sesión llegó a
+**Usuario** sin el aviso de clave de apertura. Esta sesión se usa sólo
+para observación. Las escrituras de prueba se ejecutan en la base aislada.

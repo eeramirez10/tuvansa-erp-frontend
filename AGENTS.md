@@ -67,7 +67,7 @@
 
 ## Continuidad REA en otra instalación
 
-- Haz las validaciones de PROSCAI/OMNIS del ERP siempre en **German Pruebas**. Verifica el perfil, la ventana y la conexión a la copia aislada antes de operar.
+- Haz las validaciones de PROSCAI/OMNIS del ERP siempre en **German Pruebas**. Para el cotejo visual, abre directamente `C:/PROSCAI/proscai_German - pruebas.LBR` o continúa la sesión que ya tenga cargado ese archivo. Así se evita el aviso de clave de apertura de la copia. Verifica el LBR, la ventana y la conexión. Reserva las pruebas de escritura para la copia aislada.
 
 - Comenzar por [docs/REA-START-HERE.md](docs/REA-START-HERE.md) y la skill del repositorio `.agents/skills/proscai-web-rea/SKILL.md`.
 - Localizar el backend y su guía REA para inventario, captura de SQL y contratos. Las skills de ese repositorio no requieren OMNIS Studio; observar runtime y servidor de datos.
