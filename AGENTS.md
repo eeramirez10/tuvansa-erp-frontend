@@ -67,6 +67,8 @@
 
 ## Continuidad REA en otra instalación
 
+- Haz las validaciones de PROSCAI/OMNIS del ERP siempre en **German Pruebas**. Verifica el perfil, la ventana y la conexión a la copia aislada antes de operar.
+
 - Comenzar por [docs/REA-START-HERE.md](docs/REA-START-HERE.md) y la skill del repositorio `.agents/skills/proscai-web-rea/SKILL.md`.
 - Localizar el backend y su guía REA para inventario, captura de SQL y contratos. Las skills de ese repositorio no requieren OMNIS Studio; observar runtime y servidor de datos.
 - No asumir que el clon contiene cambios locales del otro equipo, capturas ni PDFs/Excel. Revalidar base, permisos, coordenadas y registros en el servidor nuevo.
