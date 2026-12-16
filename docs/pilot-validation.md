@@ -291,3 +291,11 @@ captura. La prueba completa de los vínculos `PQ → RQ → FQ` se hizo en
 la base aislada con `PQ000014 → RQ00053 → FQ001202`. El piloto conserva
 `tuvansa_erp` y el folio emitido `PQ000003`. El timbrado sigue fuera de
 la aceptación de esta fase.
+
+### Pedido guardado por indicación expresa
+
+Desde la sesión abierta del piloto, Playwright guardó `PQ000004` como
+Pedido con una pieza en el almacén `15`. La API devolvió 201 y la
+consulta por folio confirmó la partida y el total. REA observó el
+pedido reabierto en la misma ventana de Chrome
+(`ev_98da98d7f7f13bfc2f1ed21e76a80e23729bf9a4d73146be39c6bc06c4e597f2`).
