@@ -11,6 +11,7 @@ export type WebSession = {
   capabilities: {
     generalData: boolean
     companyDetails: boolean
+    companyActions?: { currencies: boolean }
     behaviors?: boolean
     movementTypes: boolean
     catalogs: Record<CatalogKind, CatalogPermissions>

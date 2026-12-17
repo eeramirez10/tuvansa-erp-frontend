@@ -12,6 +12,8 @@ import {
   type InvoiceSearchCriteria,
 } from "@/features/sales/invoicing/services/invoice-service"
 
+export const exchangeRateFormat = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 4, maximumFractionDigits: 8 })
+
 function isLocalBillingDocument(id: number) {
   return id >= 7_100_000_000_000 && id <= 7_100_099_999_998
 }

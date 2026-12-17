@@ -159,7 +159,7 @@ export function RemissionCancellationDialog({ invoiceId, onClose }: { invoiceId:
         {preview && <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           <ErpDataMetric label="Remisión" value={preview.number} />
           <ErpDataMetric label="Fecha original" value={preview.originalDate} />
-          <ErpDataMetric label="Importe" value={money.format(preview.amount)} />
+          <ErpDataMetric label="Cargo original" value={money.format(preview.amount) + " MXN"} />
           <ErpDataMetric label="Pedido de origen" value={preview.order.number} />
         </div>}
         {recorded ? (

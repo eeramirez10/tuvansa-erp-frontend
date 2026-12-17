@@ -7,11 +7,12 @@ import { z } from "zod"
 import { clientKeys } from "@/features/accounts-receivable/clients/logic"
 import { movementKeys } from "@/features/inventories/movements/logic"
 import { productKeys } from "@/features/inventories/products/logic"
-import { invoiceFromOrderQueryOptions, invoiceKeys } from "@/features/sales/invoicing/logic"
+import { InvoiceExchangeRateDialog } from "@/features/sales/invoicing/components/invoice-exchange-rate-dialog"
+import { exchangeRateFormat, invoiceFromOrderQueryOptions, invoiceKeys } from "@/features/sales/invoicing/logic"
 import type { CreateInvoiceFromOrderInput, CreateInvoiceFromOrderResult, InvoiceFromOrderPreview } from "@/features/sales/invoicing/model"
 import { createInvoiceFromOrder } from "@/features/sales/invoicing/services/invoice-service"
 import { orderKeys } from "@/features/sales/orders/logic"
-import { getApiErrorMessage } from "@/shared/api/api-error"
+import { apiErrorCode, getApiErrorMessage } from "@/shared/api/api-error"
 import { Button } from "@/shared/ui/button"
 import { Checkbox } from "@/shared/ui/checkbox"
 import { ErpDataDialog, ErpDataDialogBody, ErpDataMetric, ErpDataTableViewport } from "@/shared/ui/erp-data-dialog"
@@ -52,15 +53,21 @@ function draftSchema(preview: InvoiceFromOrderPreview) {
   })
 }
 
-function InvoiceFromOrderDraft({ preview, saving, onSubmit, onClose }: {
+function InvoiceFromOrderDraft({ preview, saving, stale, onSubmit, onClose, onRefresh }: {
   preview: InvoiceFromOrderPreview
   saving: boolean
+  stale: boolean
   onSubmit: (input: DraftInput) => void
   onClose: () => void
+  onRefresh: () => void
 }) {
   const dateId = useId()
   const fiscalPeriodId = useId()
   const dateMessageId = useId()
+  const exchange = preview.usdExchange
+  const [exchangeOpen, setExchangeOpen] = useState(Boolean(exchange?.prompt))
+  const [exchangeConfirmed, setExchangeConfirmed] = useState(false)
+  const canSubmit = !stale && (!exchange?.prompt || exchangeConfirmed)
   const schema = draftSchema(preview)
   const { control, formState: { errors }, handleSubmit, register, setValue } = useForm({
     resolver: zodResolver(schema),
@@ -80,15 +87,20 @@ function InvoiceFromOrderDraft({ preview, saving, onSubmit, onClose }: {
   const allSelected = selectedCount === selectableCount
 
   return (
-    <form className="grid gap-2" noValidate onSubmit={handleSubmit((values) => onSubmit({
-      orderNumber: preview.number,
-      revision: preview.revision,
-      ...(preview.configurationVersion && { configurationVersion: preview.configurationVersion }),
-      issuedAt: values.issuedAt,
-      lines: preview.lines.flatMap(({ orderLineId }, index) => values.lines[index].selected
-        ? [{ orderLineId, quantity: Number(values.lines[index].quantity) }]
-        : []),
-    }))}>
+    <>
+    <form className="grid gap-2" noValidate onSubmit={handleSubmit((values) => {
+      if (!canSubmit || exchangeOpen) return
+      onSubmit({
+        orderNumber: preview.number,
+        revision: preview.revision,
+        ...(preview.configurationVersion && { configurationVersion: preview.configurationVersion }),
+        ...(exchange?.prompt && { confirmedExchangeRate: exchange.rate }),
+        issuedAt: values.issuedAt,
+        lines: preview.lines.flatMap(({ orderLineId }, index) => values.lines[index].selected
+          ? [{ orderLineId, quantity: Number(values.lines[index].quantity) }]
+          : []),
+      })
+    })}>
       <fieldset className="grid min-w-0 gap-2" disabled={saving}>
         <div className="grid gap-1">
           <div className="flex flex-wrap items-end gap-2">
@@ -103,6 +115,12 @@ function InvoiceFromOrderDraft({ preview, saving, onSubmit, onClose }: {
             </div>
             {preview.invoiceType && <ErpDataMetric label="Tipo de factura" value={preview.invoiceType} />}
             <ErpDataMetric label="Almacén" value={preview.warehouse} />
+            {exchange && <>
+              <ErpDataMetric label="Moneda" value="USD" />
+              <Button disabled={stale} onClick={() => setExchangeOpen(true)} size="xs" type="button" variant="outline">
+                Tipo de cambio · {exchangeRateFormat.format(exchange.rate)} MXN por USD
+              </Button>
+            </>}
           </div>
           {!validDate && <p id={dateMessageId}>{errors.issuedAt?.message ?? "Captura una fecha dentro del ejercicio fiscal."}</p>}
         </div>
@@ -154,9 +172,15 @@ function InvoiceFromOrderDraft({ preview, saving, onSubmit, onClose }: {
       </fieldset>
       <div className="flex justify-end gap-1">
         <Button disabled={saving} onClick={onClose} size="sm" type="button" variant="outline">Cancelar</Button>
-        <Button disabled={saving || !validDate || selectedCount === 0} size="sm" type="submit">{saving && <Spinner />}OK</Button>
+        {stale && <Button onClick={onRefresh} size="sm" type="button">Actualizar revisión</Button>}
+        <Button disabled={saving || !canSubmit || exchangeOpen || !validDate || selectedCount === 0}
+          size="sm" type="submit">{saving && <Spinner />}OK</Button>
       </div>
     </form>
+    {exchangeOpen && exchange && <InvoiceExchangeRateDialog rate={exchange.rate}
+      onClose={() => setExchangeOpen(false)} onConfirm={() => { setExchangeConfirmed(true); setExchangeOpen(false) }}
+      onSaved={() => { setExchangeConfirmed(false); setExchangeOpen(false); onRefresh() }} />}
+    </>
   )
 }
 
@@ -192,6 +216,7 @@ export function InvoiceFromOrderDialog({ onClose, onCreated }: {
     },
     onSettled: () => { inFlight.current = false },
   })
+  const stale = ["SALES_REMISSION_CONFIGURATION_CHANGED", "SALES_REMISSION_ORDER_CHANGED"].includes(apiErrorCode(save.error) ?? "")
 
   function dismiss() {
     if (!inFlight.current) onClose()
@@ -205,7 +230,7 @@ export function InvoiceFromOrderDialog({ onClose, onCreated }: {
   }
 
   function submit(input: DraftInput) {
-    if (inFlight.current || !ready) return
+    if (inFlight.current || !ready || stale) return
     const signature = JSON.stringify(input)
     const requestKey = requestKeys.current.get(signature) ?? crypto.randomUUID()
     requestKeys.current.set(signature, requestKey)
@@ -237,7 +262,7 @@ export function InvoiceFromOrderDialog({ onClose, onCreated }: {
         {save.isError && <p className="text-destructive" role="alert">{getApiErrorMessage(save.error)}</p>}
         {preview && ready ? (
           <InvoiceFromOrderDraft key={`${preview.orderId}:${preview.revision}:${preview.configurationVersion ?? ""}`} onClose={dismiss}
-            onSubmit={submit} preview={preview} saving={save.isPending} />
+            onRefresh={search} onSubmit={submit} preview={preview} saving={save.isPending} stale={stale} />
         ) : (
           <div className="flex justify-end">
             <Button onClick={dismiss} size="sm" type="button" variant="outline">Cancelar</Button>

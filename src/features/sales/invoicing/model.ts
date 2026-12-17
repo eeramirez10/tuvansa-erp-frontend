@@ -104,6 +104,7 @@ export type InvoiceFromOrderPreview = {
   fiscalEnd: string | null
   invoiceType?: string | null
   configurationVersion?: string | null
+  usdExchange?: { rate: number; prompt: boolean }
   creditNoteType?: string | null
   defaults: { issuedAt: string | null }
   lines: Array<{
@@ -121,6 +122,7 @@ export type InvoiceFromOrderPreview = {
 
 export type CreateInvoiceFromOrderInput = {
   configurationVersion?: string
+  confirmedExchangeRate?: number
   orderNumber: string
   requestKey: string
   revision: number
