@@ -413,3 +413,106 @@ cargo de 553.46 MXN. PostgreSQL confirmó una conversión para `RQ000005`
 y conservó `RQ000004` como remisión. REA observó la
 [factura reabierta](https://tuvansa-erp.web.app/facturacion/7100000000002)
 en `ev_dbbfa8558dfc05e73625a76372b958cfb2f4fbfe4dad217bc87b4305bdda834e`.
+
+## Pruebas integrales · 17 de diciembre de 2026
+
+Desarrollo usó la API `7b8a4c1d2a6e1c2b89add79cafa4573f447555c1`
+en el puerto 3000 y el frontend `527de906f1ccf2c137d4166cd2c783c4d876f07f`
+en el 5173. Ambos procesos se ejecutaron desde los repositorios principales.
+Vite reenvió `/api` a la API de desarrollo. Una consulta de solo lectura
+confirmó `tuvansa_erp_local` en PostgreSQL 17.12, puerto 55484. El piloto
+confirmó `tuvansa_erp` en PostgreSQL 17.11 y la misma revisión de API, con
+imagen saludable `sha256:84ebb161532a56ba2da5eb5f0b21b6eaa56e82ffd84bce0871b4c67d4bf39232`.
+Firebase sirvió `index-CMRE68Wb.js`, `purchase-orders-route-DySJmpSe.js` y
+`purchase-receptions-route-CEX4pNCS.js` con los mismos SHA-256 que el build
+local. El navegador confirmó que Hosting usa la API de Ubuntu.
+
+La API principal leyó la configuración privada de Factura Digital de su
+`.env` y el piloto la leyó del entorno del contenedor. Ambos reportaron
+sandbox, emisión deshabilitada, llave sandbox ausente y folio de timbrado
+ausente. La validación de código pasó lint, build y 567 pruebas de API,
+y lint, typecheck y build de frontend.
+
+En desarrollo, el corte tenía `O=7` y la lectura del histórico confirmó
+`TINUM=4`, mayor folio `O000001` y ausencia de órdenes web previas en
+`tuvansa_erp_local`. La API inicialmente respondió
+`409 PURCHASE_OMNIS_SERIES_MOVED`. Para esta ejecución se ajustó el proceso
+local a `O=4` y al circuito de ventas de prueba `PQ → RQ → FQ`, mediante
+un script privado bajo `captures/` que carga el entorno principal.
+La configuración de la API del piloto siguió con sus series activas.
+
+### México · Acceso y Compras
+
+| Vista y acción | Rol y almacén | Desarrollo | Piloto |
+| --- | --- | --- | --- |
+| Enlace directo sin sesión | Visitante | Conforme. `/ordenes-compra` abrió `/ingresar?volver=%2Fordenes-compra`. REA `ev_d6c6bac3d17bca95e24819e77ae7b85508a1b94c4a3d63ee8e043f3818ecbeb4`. | Conforme. Mismo destino. REA `ev_ace2c65723330bc0b5c3220ceeb034e81386940358fb61b78c8f799201885f47`. |
+| Ingresar, seleccionar México y abrir ficha directa | Administrador local y Sistemas, 01 | Conforme. Inicio de sesión 200 y ficha `93984` abierta tras seleccionar México. | Conforme. Sesión existente de Sistemas, contexto México 200 y ficha `93984` abierta. |
+| Capturar pedidos con permiso retirado | Administrador local, 01 y Sistemas, 15 | Conforme. La misma cuenta existente recibió temporalmente el permiso retirado. **Nuevo pedido** mostró el mensaje de acceso denegado y la API respondió `403 ORDER_CAPTURE_FORBIDDEN`. Se restauró **Conceder** y las opciones respondieron 200. | Conforme. `403 ORDER_CAPTURE_FORBIDDEN` con permiso heredado denegado. Por solicitud del operador, **Usuarios → Permisos por grupo** concedió solo `WEB_SALES_MX_CAPTURE` al grupo 0, que tenía una cuenta web activa y configurada. La sesión recibió el permiso y las opciones cambiaron a 200 para `PQ`, almacén 15. REA `ev_adcfc36d7518d0c4244c796a226c5f00866a2ed055ebf597e4fc2a7f4fa64ef0`. |
+| Alta y reapertura de O.C. | Captura de Compras, 01 | Conforme. `O000005`, dos unidades. REA `ev_f138537ea7e117deddda2b37fc591afa57b00b0108c528272a4a7c3255c21af5`. | Conforme. `O000006`, dos unidades. |
+| Autorizar O.C. con firma A–F | Firmante con permiso | Pendiente. La vista indicó que faltan autorizadores configurados. | Pendiente. La misma restricción impidió firmar. |
+| Confirmar partidas, recibir una unidad y reabrir ambos folios | Captura de Compras y Recepciones, 01 | Conforme. `O000005` quedó con una unidad pendiente. `RA59622` agregó una unidad y un cargo de 116 MXN al proveedor. Existencias de 1177.62 a 1178.62. Póliza `3W00000001`. REA `ev_d63c40396a3469aa93812e62336369e62eb8b488fa3144da6f3931064da63d53`. | Conforme. `O000006` quedó con una unidad pendiente. `RA59622` agregó una unidad y un cargo de 35.40 MXN con el precio efectivo del piloto. Existencias de 0 a 1. Póliza `3W00000004`. REA `ev_cd5807c7405e261ab3e9a752ce225160d2d031e2c62ba9380417d91fd4b50e3b`. |
+| Cancelar recepción y abrir su contrapartida | Captura de Recepciones, 01 | Conforme. `RA59622` cancelada, dos unidades pendientes en la orden, existencia de 1177.62, saldo cero y contrapartida K de 116 MXN. Póliza `3KR00000001` aplicada, cargos y abonos de 116 MXN. REA `ev_4bf9a74c592c3b1c7bec67335a9d2f7ce48ebacaf3df114397b59b5481459fc5`. | Conforme. `RA59622` cancelada, dos unidades pendientes, existencia y saldo en cero. Contrapartida K de 35.40 MXN. Póliza `3KR00000001` aplicada, cargos y abonos de 35.40 MXN. REA `ev_27415000dfdb5790cdc90683c6760795578f5e2ec268ee85a6e4e6249b952c5b`. |
+| Vista previa de impresión, desconfirmación y baja de orden de prueba | Captura de Compras, 01 | Conforme. El formato mostró `O000005`. Después de la baja el folio respondió 404 y `RA59622` siguió consultable como cancelada. REA `ev_1fab7d38a7b88b88490e83cfc6a164070b2de50a3b65a24bb19c036c6a5806ab`. | Conforme. El formato mostró `O000006`. Después de la baja la orden respondió 404 y `RA59622` siguió consultable como cancelada. |
+
+**Confirmar todo** asignó las partidas que el comportamiento 68 exige para
+recibir. La firma personal de **Autorizar O.C.** sigue pendiente. Los
+folios de recepción y contrapartida coinciden por numeración entre las
+dos bases y corresponden a documentos distintos.
+
+### México · Ventas
+
+| Circuito hasta Pendiente de timbrar | Desarrollo, almacén 01 | Piloto, almacén 15 |
+| --- | --- | --- |
+| MXN | Conforme. `PQ000006 → RQ000006 → FQ000003`. Una salida y un cargo de 58 MXN. | Conforme. `PQ000008 → RQ000006 → FQ000006`. Una salida y un cargo de 58 MXN. |
+| USD | Conforme. `PQ000007 → RQ000007 → FQ000004`. Una salida y un cargo de 475.09 MXN. Paridad 17.0958 y total de 27.79 USD. REA `ev_3bd0fe3654a6ac83c9035d8b30f756824319fc06cf283e13d42d50581ffbd54e`. | Conforme. `PQ000009 → RQ000007 → FQ000007`. Una salida y un cargo de 553.46 MXN. Paridad 19.9158 y total de 27.79 USD. REA `ev_1d0988a77359abc5f3ed3a2174131efd0ac9020416b36230465e9ef29ad7f0ca`. |
+
+### Consultas, reportes y Finanzas
+
+El recorrido de accesos directos hizo 14 comprobaciones en México en
+desarrollo y 98 en el piloto con Sistemas. El JSON conserva la ruta, el
+identificador abierto, los estados HTTP y el almacén por comprobación.
+Los contextos del piloto fueron México 01, Monterrey 02, Veracruz 03,
+Mexicali 04, Querétaro 05, Cancún 06 y Cabos 07. Ventas México usó el
+almacén 15 del circuito de captura. Las otras seis sucursales carecían de
+un contexto habilitado en la API local.
+
+| Acción | Desarrollo | Piloto |
+| --- | --- | --- |
+| Estado de resultados · consultar opciones | Falla. `409 BRANCH_INCOME_STATEMENT_CONFIGURATION`. La API pide revisar el ejercicio y la configuración de las siete sucursales. | Conforme. Opciones 200 en México. Pendiente generar y cotejar el reporte. |
+| Inventario por familia · consulta y Excel | Conforme. México, almacén 01 al 17 de diciembre. La API devolvió 22 grupos. El XLSX contiene siete hojas y 8,879 filas en Productos, incluido el encabezado. | Conforme. Mismos filtros. El XLSX contiene siete hojas y 13,850 filas en Productos, incluido el encabezado. |
+| Ventas por familia · consulta y Excel | Conforme. México, 2 de mayo de 2024. El XLSX contiene cuatro hojas. El 1 al 7 de noviembre de 2026 devolvió correctamente una consulta vacía sobre el histórico local. | Conforme. México, 1 al 7 de noviembre de 2026. Ocho grupos y un XLSX válido de cuatro hojas. |
+| Cobrar · preparación del depósito | Conforme sobre `FQ000003`. La API habilitó el cobro y devolvió 24 cuentas disponibles. | Falla en esta ejecución. La preparación de `FQ000006` no respondió dentro de 15 segundos. |
+| Pagar recepción cancelada | Conforme. `RA59622` rechazó un nuevo pago con «El documento está cancelado». | Conforme. El mismo bloqueo se observó en el folio del piloto. |
+| Bancos → Conciliar · consulta | Conforme en la primera cuenta de México, respuesta 200. | Conforme en la primera cuenta de México, respuesta 200. |
+| Cobranza, pagos y conciliación · registrar y revertir | Pendiente de identificar una cuenta bancaria existente para asentar y revertir los movimientos de prueba. | Pendiente por el mismo requisito y por el tiempo de espera de Cobrar. |
+
+En el segundo recorrido del piloto, Recepciones devolvió 200 en las siete
+multicías. Las listas de Proveedores y Clientes excedieron 12 segundos
+en la sesión autenticada en las siete. La lista de Bancos devolvió 200
+en México y excedió 12 segundos en las demás durante ese recorrido.
+Los resultados anteriores de Bancos en Mexicali y Cabos fueron 200,
+por lo que la consulta de sucursales queda pendiente de medir y resolver.
+
+### Cotejo de OMNIS
+
+La sesión anterior de `C:/PROSCAI/proscai_German - pruebas.LBR` devolvió
+ODBC 2006 al consultar. Se reabrió la misma biblioteca, se volvió a elegir
+México desde **Selección de multicía** y se confirmó la conexión existente
+a `127.0.0.1:3306`. **Proscai → Órdenes de compra** mostró la ficha con
+columnas **Pedido**, **Surtido**, **Resta** y **Confirmado**. Al abrir el
+folio nativo `OA04509`, la consulta de partidas devolvió ODBC 1054 por
+`FPLIN.PLUMXXXX`. Coincide con la diferencia documentada en la API de
+Compras. **Recepciones** mostró Documento, Pedido, Almacén, las partidas
+y el acceso a **Auxiliar**. Las capturas privadas quedaron como
+`20261217-pruebas-integrales-omnis-ordenes-reabierto.png` y
+`ui/closure-20261217-integral-native-folio-result.png`, con
+`20261217-pruebas-integrales-omnis-recepciones-reabierto.png` para
+Recepciones.
+
+REA observó los recorridos web. El adaptador de procesos de REA devolvió
+`capability_unavailable` en Windows para el proceso nativo y el cotejo
+visual se registró con Win32.
+
+La evidencia Playwright de Compras, Ventas, accesos y consultas se guardó
+en los archivos privados `20261217-pruebas-integrales-*.json` bajo
+`captures/` del backend.
