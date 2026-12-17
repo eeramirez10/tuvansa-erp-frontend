@@ -1,6 +1,6 @@
 import { QueryClientProvider, useQuery } from "@tanstack/react-query"
-import { useLayoutEffect, useRef, useState } from "react"
-import { useLocation, useMatch } from "react-router"
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react"
+import { Link, useLocation, useMatch, useNavigate } from "react-router"
 import { getCompanyQueryClient, queryClient } from "@/app/providers/query-client"
 import { PageNavigationOutlet } from "@/app/router/page-navigation-outlet"
 import { paths } from "@/app/router/paths"
@@ -14,8 +14,15 @@ import { ReportsMenu } from "@/features/reports/components/reports-menu"
 import { globalReportModules } from "@/features/reports/model"
 import { getErpModuleForPath } from "@/features/workspace/module-routes"
 import { readTabCompanyId } from "@/shared/api/company-storage"
-import { DesktopWindowArea } from "@/shared/ui/desktop-window-context"
+import { notifications } from "@/shared/notifications/notifications"
+import { Button } from "@/shared/ui/button"
+import { DesktopWindowArea, DesktopWindowIdentity, useDesktopWindowCollection } from "@/shared/ui/desktop-window-context"
 import { DesktopWindowTaskbar } from "@/shared/ui/desktop-window-taskbar"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui/dropdown-menu"
+
+const InvoiceFromOrderDialog = lazy(() => import("@/features/sales/invoicing/components/invoice-from-order-dialog")
+  .then(({ InvoiceFromOrderDialog }) => ({ default: InvoiceFromOrderDialog })))
+const invoiceFromOrderWindowId = "invoices:from-order"
 
 export function ErpLayout() {
   const id = readTabCompanyId()
@@ -24,7 +31,7 @@ export function ErpLayout() {
   return (
     <QueryClientProvider client={getCompanyQueryClient()}>
       <ActiveCompany value={company.data}>
-        <CompanyLayout company={company.data} />
+        <CompanyLayout key={company.data.company.id} company={company.data} />
       </ActiveCompany>
     </QueryClientProvider>
   )
@@ -34,6 +41,14 @@ function CompanyLayout({ company }: { company: CompanyContext }) {
   const readOnly = isReadOnlyCompany(company)
   const { pathname } = useLocation()
   const activeModule = getErpModuleForPath(pathname)
+  const showInvoiceMenu = activeModule === "sales-orders" || activeModule === "sales-invoicing"
+  const canInvoiceFromOrder = !readOnly && company.company.id === 1
+  const navigate = useNavigate()
+  const { windows, openWindow, closeWindow } = useDesktopWindowCollection<null>()
+  const openInvoiceFromOrder = () => {
+    if (canInvoiceFromOrder) openWindow(invoiceFromOrderWindowId, null)
+  }
+  const closeInvoiceFromOrder = () => closeWindow(invoiceFromOrderWindowId)
   const compact = Boolean(useMatch(`${paths.generalData}/*`))
   const headerRef = useRef<HTMLElement>(null)
   const taskbarRef = useRef<HTMLDivElement>(null)
@@ -69,15 +84,38 @@ function CompanyLayout({ company }: { company: CompanyContext }) {
           company={company}
           compact={compact}
           globalMenus={!readOnly && !compact && globalReportModules.map(moduleId => <ReportsMenu key={moduleId} moduleId={moduleId} />)}
-          contextualMenus={!readOnly && activeModule && !globalReportModules.includes(activeModule)
-            ? <ReportsMenu key={activeModule} moduleId={activeModule} />
-            : null}
+          contextualMenus={<>
+            {showInvoiceMenu && (
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>Facturación</DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem render={<Link to={paths.salesInvoices} />}>Factura</DropdownMenuItem>
+                  <DropdownMenuItem disabled={!canInvoiceFromOrder} onClick={openInvoiceFromOrder}>Facturar de pedido</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {!readOnly && activeModule && !globalReportModules.includes(activeModule) &&
+              <ReportsMenu key={activeModule} moduleId={activeModule} />}
+          </>}
         />
         {!compact && <ErpModuleNavigation />}
       </header>
       <main className="@container/erp flex w-full min-w-0 flex-1 flex-col p-2">
         <DesktopWindowArea insets={compact ? windowInsets : null}>
-          <PageNavigationOutlet />
+          <PageNavigationOutlet outletContext={openInvoiceFromOrder} />
+          {windows.length > 0 && (
+            <DesktopWindowIdentity id={invoiceFromOrderWindowId}>
+              <Suspense fallback={null}>
+                <InvoiceFromOrderDialog onClose={closeInvoiceFromOrder} onCreated={({ invoice, orderComplete }) => {
+                  closeInvoiceFromOrder()
+                  notifications.success(`Remisión ${invoice.number} registrada`, {
+                    description: orderComplete ? "El pedido quedó surtido." : "El pedido conserva partidas por surtir.",
+                  })
+                  void navigate(paths.salesInvoice(invoice.id))
+                }} />
+              </Suspense>
+            </DesktopWindowIdentity>
+          )}
         </DesktopWindowArea>
       </main>
       <DesktopWindowTaskbar ref={taskbarRef} />

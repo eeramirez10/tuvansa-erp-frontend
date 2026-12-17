@@ -3,11 +3,10 @@ import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleI
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { useNavigate, useParams } from "react-router"
+import { useNavigate, useOutletContext, useParams } from "react-router"
 
 import { paths } from "@/app/router/paths"
 import { InvoiceCatalogDetails } from "@/features/sales/invoicing/components/invoice-catalog-details"
-import { InvoiceFromOrderDialog } from "@/features/sales/invoicing/components/invoice-from-order-dialog"
 import { InvoicePanelDialog } from "@/features/sales/invoicing/components/invoice-panel-dialog"
 import { InvoiceSearchDialog } from "@/features/sales/invoicing/components/invoice-search-dialog"
 import { InvoicePanelButtons } from "@/features/sales/invoicing/components/invoice-side-panels"
@@ -32,7 +31,7 @@ export function InvoiceCatalogPage() {
   const queryClient = useQueryClient()
   const { data: invoice } = useSuspenseQuery(invoiceQueryOptions(invoiceId))
   const [searchOpen, setSearchOpen] = useState(false)
-  const [fromOrderOpen, setFromOrderOpen] = useState(false)
+  const openInvoiceFromOrder = useOutletContext<() => void>()
   const { windows: panelWindows, openWindow: openPanelWindow, closeWindow: closePanelWindow } = useDesktopWindowCollection<InvoicePanelWindow>()
   const { windows: cancellationWindows, openWindow: openCancellation, closeWindow: closeCancellation } = useDesktopWindowCollection<number>()
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -88,7 +87,7 @@ export function InvoiceCatalogPage() {
     <section className="flex w-full min-w-0 flex-1 flex-col gap-2">
       <InvoiceToolbar
         disabled={navigation.isPending}
-        onFromOrder={() => setFromOrderOpen(true)}
+        onFromOrder={openInvoiceFromOrder}
         onNext={() => navigation.mutate("next")}
         onPrevious={() => navigation.mutate("previous")}
         onSearch={() => setSearchOpen(true)}
@@ -114,19 +113,6 @@ export function InvoiceCatalogPage() {
 
       {searchOpen && (
         <DesktopWindowIdentity id="invoices:search"><InvoiceSearchDialog onOpenChange={setSearchOpen} onSelect={selectSearchResult} /></DesktopWindowIdentity>
-      )}
-      {fromOrderOpen && (
-        <DesktopWindowIdentity id="invoices:from-order">
-          <InvoiceFromOrderDialog onClose={() => setFromOrderOpen(false)} onCreated={({ invoice: saved, orderComplete }) => {
-            setFromOrderOpen(false)
-            setNotice({
-              kind: "success",
-              title: `Remisión ${saved.number} registrada`,
-              message: orderComplete ? "El pedido quedó surtido." : "El pedido conserva partidas por surtir.",
-            })
-            openFullInvoice(saved)
-          }} />
-        </DesktopWindowIdentity>
       )}
       {panelWindows.map(({ id, payload }) => (
         <DesktopWindowIdentity id={id} key={id}>

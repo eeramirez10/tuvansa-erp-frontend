@@ -511,7 +511,8 @@ Fuera del piloto, la captura guarda una cotización y permite convertirla con Co
 
 | Vista o control | Evento | Endpoint | Resultado |
 |---|---|---|---|
-| Facturación / Facturar | Cargar pedido autorizado y asignado | GET `/sales/invoices/from-order?orderNumber=:number` | Obtiene la revisión, el máximo por partida y el ejercicio fiscal. La fecha sugerida queda vacía si hoy cae fuera del rango |
+| Menú Facturación / Facturar de pedido, desde Pedidos o Facturación | Abre Remisión México en la pantalla actual | Ninguno hasta buscar el folio | Comparte la ventana con el botón Facturar de pedido de la ficha de Facturación |
+| Remisión México / Buscar | Cargar pedido autorizado y asignado | GET `/sales/invoices/from-order?orderNumber=:number` | Obtiene la revisión, el máximo por partida y el ejercicio fiscal. La fecha sugerida queda vacía si hoy cae fuera del rango |
 | Facturación / Facturar / OK | Confirmar fecha y cantidades | POST `/sales/invoices/from-order` | Abre el folio de la remisión y actualiza Facturación, Pedidos, Inventarios y Clientes |
 | Facturación / Facturar / Cancelar | Cerrar | Ninguno | Descarta la selección |
 | Facturación / Cancelar remisión | Consultar una remisión web o una FA histórica habilitada | GET `/sales/invoices/:id/actions/cancel-remission` | Muestra la fecha, el cargo, el pedido de origen, si se puede regenerar y cualquier bloqueo |

@@ -6,7 +6,7 @@ import { PageLoadingSkeleton } from "@/shared/ui/page-loading-skeleton"
 
 const navigationDelayMs = 150
 
-export function PageNavigationOutlet({ standalone = false }: { standalone?: boolean }) {
+export function PageNavigationOutlet({ standalone = false, outletContext }: { standalone?: boolean; outletContext?: unknown }) {
   const current = useLocation()
   const navigation = useNavigation()
   const pending = navigation.state === "loading" &&
@@ -28,7 +28,7 @@ export function PageNavigationOutlet({ standalone = false }: { standalone?: bool
       {loading && fallback}
       <Activity mode={loading ? "hidden" : "visible"}>
         <Suspense fallback={fallback}>
-          <Outlet />
+          <Outlet context={outletContext} />
         </Suspense>
       </Activity>
     </>
