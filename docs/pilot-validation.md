@@ -401,6 +401,15 @@ Auxiliar y PostgreSQL confirmaron un solo cargo de 553.46 MXN y
 una sola salida de una pieza. REA observó la ficha en
 `ev_9517e0030ebd63107ca8b10bf0a7ee23b177260b6a0acbb438284c4514c4491d`.
 `RQ000004` se conservó como referencia. La consulta de conversión de
-`amartine` devolvió `403 SALES_BILLING_FORBIDDEN`. La confirmación
-de `RQ000005` y la reapertura de la FQ quedan pendientes de una
-sesión con `MFACT86` y acceso al almacén `15`.
+`amartine` devolvió `403 SALES_BILLING_FORBIDDEN`.
+
+Con la sesión autorizada de `sistemas`, **Tiket > Factura** registró
+`FQ000005` desde `RQ000005`. Los dos folios resolvieron al mismo documento
+y el reintento recuperó `FQ000005`. La factura reabierta en Chrome mostró
+**Pendiente de timbrar**, paridad de 19.9158, precio de 23.96 USD, IVA de
+3.83 USD y total de 27.79 USD. Pedidos conservó una pieza surtida.
+Inventarios y Auxiliar conservaron una salida de una pieza y un solo
+cargo de 553.46 MXN. PostgreSQL confirmó una conversión para `RQ000005`
+y conservó `RQ000004` como remisión. REA observó la
+[factura reabierta](https://tuvansa-erp.web.app/facturacion/7100000000002)
+en `ev_dbbfa8558dfc05e73625a76372b958cfb2f4fbfe4dad217bc87b4305bdda834e`.
