@@ -218,6 +218,7 @@ export type TicketConversion = {
   total: number
   balance: number
   currency: string
+  exchangeRate?: number
   version: string | null
   result: TicketConversionResult | null
 }

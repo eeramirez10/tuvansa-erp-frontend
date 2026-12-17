@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { keepPreviousData, useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { isAxiosError } from "axios"
 import { useId, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { Link } from "react-router"
@@ -14,7 +15,7 @@ import { movementKeys } from "@/features/inventories/movements/logic"
 import { productKeys } from "@/features/inventories/products/logic"
 import { InvoiceSandboxPrintDialog } from "@/features/sales/invoicing/components/invoice-sandbox-print-dialog"
 import { sandboxStampLabels } from "@/features/sales/invoicing/constants"
-import { invoiceKeys, invoicePanelQueryOptions, isLocalRemission, isPendingWebInvoice } from "@/features/sales/invoicing/logic"
+import { exchangeRateFormat, invoiceKeys, invoicePanelQueryOptions, isLocalRemission, isPendingWebInvoice } from "@/features/sales/invoicing/logic"
 import type {
   Invoice, InvoicePanel, InvoicePanelDefinition, InvoiceTransferInput, SandboxInvoiceStamp, SandboxStampPreview, SandboxStampReview, StampingSimulation, TicketConversion,
   TicketConversionInput, TicketConversionResult, TruckSettlementConfirmationInput, TruckSettlementInput,
@@ -736,14 +737,16 @@ function TicketInvoicePreview({ preview, result, unavailable, reason }: {
   unavailable: boolean
   reason?: string
 }) {
+  const { exchangeRate } = preview
   return (
     <div className="grid gap-2">
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         <Field label="Remisión de origen" value={result?.sourceNumber ?? preview.sourceNumber} />
         <Field label="Tipo de factura" value={preview.targetType} />
         {!result && <Field label="Fecha de emisión" value={date(preview.issuedAt)} />}
-        <Field label={`Total (${preview.currency})`} value={number(preview.total)} />
-        <Field label={`Saldo (${preview.currency})`} value={number(preview.balance)} />
+        <Field label={`Total (${exchangeRate === undefined ? preview.currency : "USD"})`} value={number(preview.total)} />
+        {exchangeRate !== undefined && <Field label="Paridad de la remisión (MXN por USD)" value={exchangeRateFormat.format(exchangeRate)} />}
+        <Field label="Saldo (MXN)" value={number(preview.balance)} />
       </div>
       {result ? (
         <Alert role="status">
@@ -1068,9 +1071,12 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
       void queryClient.invalidateQueries({ queryKey: ["sales", "reports"] })
       void queryClient.invalidateQueries({ queryKey: ["sales", "collection-commissions"] })
     },
-    onError: () => { void query.refetch() },
+    onError: (error) => {
+      if (!isAxiosError(error) || error.response?.status !== 409) void query.refetch()
+    },
     onSettled: () => { converting.current = false },
   })
+  const conversionConflict = isAxiosError(conversion.error) && conversion.error.response?.status === 409
   const simulation = panel.key === "seal" && isLocalRemission(invoice) ? query.data?.stampingSimulation : undefined
   const loading = query.isPending || (freshPreview && !query.isFetchedAfterMount && !query.isError)
   const pieceLine = editPieces && !loading && !query.isError ? query.data?.items.find((item) => item.id === lineId) : undefined
@@ -1080,10 +1086,18 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
 
   function confirmConversion() {
     const version = ticket?.version
-    if (!version || !conversionAvailable || conversionResult || query.isFetching || query.isError || converting.current) return
+    if (!version || !conversionAvailable || conversionResult || conversionConflict || query.isFetching || query.isError || converting.current) return
     if (conversionRequest.current?.version !== version) conversionRequest.current = { version, key: crypto.randomUUID() }
     converting.current = true
     conversion.mutate({ expectedVersion: version, requestKey: conversionRequest.current.key })
+  }
+
+  async function refreshConversion() {
+    const refreshed = await query.refetch()
+    if (refreshed.isSuccess) {
+      conversionRequest.current = null
+      conversion.reset()
+    }
   }
 
   function close() {
@@ -1129,6 +1143,8 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
             <HugeiconsIcon icon={InformationCircleIcon} />
             <AlertTitle>No fue posible convertir la remisión</AlertTitle>
             <AlertDescription>{getApiErrorMessage(conversion.error)}</AlertDescription>
+            {conversionConflict && <Button className="w-fit" disabled={query.isFetching} onClick={() => void refreshConversion()}
+              size="xs" variant="outline">Actualizar vista previa</Button>}
           </Alert>
         )}
         {stamp.isError && (
@@ -1143,7 +1159,7 @@ function InvoiceReadPanelDialog({ invoice, panel, lineId, onOpenChange }: Props)
         )}
         {!pieceLine && <footer className="flex justify-end gap-1">
           {ticket && !conversionResult
-            ? <Button disabled={loading || !conversionAvailable || query.isFetching || query.isError || conversion.isPending}
+            ? <Button disabled={loading || !conversionAvailable || query.isFetching || query.isError || conversion.isPending || conversionConflict}
               onClick={confirmConversion} size="sm">{conversion.isPending ? "Convirtiendo…" : "Confirmar"}</Button>
             : sandbox?.canSubmit
             ? <Button disabled={loading || query.isFetching || query.isError || seal.isPending ||

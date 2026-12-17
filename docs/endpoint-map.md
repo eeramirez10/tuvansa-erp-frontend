@@ -520,7 +520,8 @@ Fuera del piloto, la captura guarda una cotización y permite convertirla con Co
 | Facturación / Cancelar remisión / Confirmar | Registrar la cancelación | POST `/sales/invoices/:id/actions/cancel-remission` | Envía motivo, fecha, confirmación, UUID y la opción de regenerar el pedido. Actualiza Facturación, Pedidos, Inventarios y Clientes |
 | Facturación / Edita pzas | Abrir Cambio pzas para la partida seleccionada | GET `/sales/invoices/:id/summaries/edit-pieces` | Carga el valor textual y la versión de cada partida |
 | Facturación / Edita pzas / OK | Guardar el valor de la partida | PATCH `/sales/invoices/:id/summaries/edit-pieces/:lineId` | Envía el texto, la versión y un UUID. Actualiza la partida en Facturación y CT |
-| Facturación / Sumarios / Tiket > Factura | Consultar la remisión y el tipo de factura aplicable | GET `/sales/invoices/:id/summaries/ticket-to-invoice` | Muestra el destino, el total, el saldo, la moneda y la fecha propuesta. Si el ejercicio está cerrado para esa fecha, muestra el motivo y deshabilita Confirmar |
+| Facturación / Sumarios / Tiket > Factura | Consultar la remisión y el tipo de factura aplicable | GET `/sales/invoices/:id/summaries/ticket-to-invoice` | Muestra el destino, el total y la fecha propuesta. Para una RQ en USD muestra el total en USD, la paridad de la remisión y el saldo en MXN. Si el ejercicio está cerrado para esa fecha, muestra el motivo y deshabilita Confirmar |
+| Tiket > Factura / Actualizar vista previa | Volver a consultar la remisión tras un conflicto 409 | GET `/sales/invoices/:id/summaries/ticket-to-invoice` | Carga la revisión vigente y habilita Confirmar si la remisión sigue siendo elegible |
 | Facturación / Sumarios / Liquidación camión → Lee archivo | Mostrar la lista agrupada de devoluciones | POST `/sales/invoices/:id/summaries/truck-settlement/returns/preview` | Vista previa para una factura histórica de México con permiso `EFACT#13/76` |
 | Facturación / Sumarios / Liquidación camión → Calcula | Cargar partidas y sucursales, aplicar devoluciones y calcular el porcentaje de entregas y la comisión | GET `/sales/invoices/:id/summaries/truck-settlement`, POST `/sales/invoices/:id/summaries/truck-settlement/calculate` | **Calcula** requiere el permiso `EFACT#13/76` y una factura histórica vigente de México sin liquidar. La operación es de consulta. |
 | Facturación / Sumarios / Liquidación camión → Revisar liquidación | Consultar folios, partidas, almacenes, tipos de movimiento y beneficiarios, incluidos los proveedores que se darán de alta | POST `/sales/invoices/:id/summaries/truck-settlement/posting/preview` | Vista previa de una factura histórica vigente de México sin liquidar. Reutiliza el permiso `EFACT#13/76`, el archivo y las sucursales del cálculo. |
@@ -529,8 +530,7 @@ Fuera del piloto, la captura guarda una cotización y permite convertirla con Co
 
 Facturar de pedido usa `MFACT2` y conserva `configurationVersion` de la
 vista previa al confirmar. Tiket > Factura usa `MFACT86` y muestra el destino
-de **Convertir a** de la remisión. Si la configuración cambia, la captura
-pide una vista previa actualizada.
+de **Convertir a** de la remisión. La FQ conserva la paridad registrada en la RQ.
 | Pedidos / Auxiliar | Abrir folio de la remisión | GET `/sales/orders/:id/actions/auxiliar` | Permite abrir el documento asociado en Facturación |
 | Clientes / Saldo o Movimientos | Consultar el cliente | GET `/accounts-receivable/clients/:id/balance` o `/movements` | Incluye el cargo FA en el saldo del cliente |
 | Facturación / Sellar | Abrir la ventana de una remisión web en pruebas | GET `/sales/invoices/:id/actions/seal` | Muestra el importe y la referencia de simulación si existe |

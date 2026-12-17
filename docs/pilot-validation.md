@@ -354,3 +354,33 @@ y el cargo en **Auxiliar** en
 `ev_76b3d4ac0e22ce3b5665a0bc2083dbacb6f92c2771f0c9a3c20c05d0f9fbe736`.
 La [RQ000004](https://tuvansa-erp.web.app/facturacion/7100000000001)
 quedó abierta en la misma pestaña de Chrome.
+
+## Conversión web de remisiones en USD · 16 de diciembre de 2026
+
+En `tuvansa_erp_local`, `erp-local-admin` convirtió
+`PQ000004 → RQ000004 → FQ000001` en el almacén `01`. Facturación
+resolvió ambos folios al mismo documento y mostró **Pendiente de timbrar**.
+Con Empresa en 17.1552, la factura conservó la paridad de la remisión de
+17.0958, el precio de 23.96 USD, el IVA de 3.83 USD y el total de 27.79 USD.
+El Auxiliar mostró un cargo de 475.09 MXN, el pedido conservó una pieza
+surtida y el movimiento de Inventarios conservó la salida de una pieza.
+La paridad de Empresa volvió a 17.0958.
+
+La confirmación con revisión vencida devolvió 409. **Actualizar vista
+previa** cargó la revisión vigente. Dos confirmaciones concurrentes
+devolvieron 201 y 409. El reintento recuperó `FQ000001`. La
+`RQ000002` de desarrollo estaba cancelada y bloqueó la conversión.
+La regresión en pesos `PQ000005 → RQ000005 → FQ000002` conservó
+58 MXN de total y de saldo, un cargo y una salida de una pieza.
+Las pruebas de API cubrieron el cargo inconsistente, el destino
+incompatible y los movimientos de cobranza.
+
+REA observó la vista previa en
+`ev_7f4bfa4d70a4dcc7c45a02a8e159d167a95e205b56d8722f830fd3882d8049b8`
+y la FQ registrada en
+`ev_f14c5d806f6fc47e92c4ca5965383fca0e5f5857ae95a87d27af13f398710d57`.
+German Pruebas continuó con la biblioteca requerida y su conexión
+a `127.0.0.1:3306`. La ventana nativa mostró `FA23492` con
+paridad 17.1552, total de 83.38 USD y cargo de 1,430.42 MXN.
+REA encontró la biblioteca bloqueada por OMNIS. La captura visual quedó
+en `captures/usd-ticket-native-window.png` en el backend.
