@@ -622,8 +622,27 @@ Los casos anteriores de Compras y Ventas conservan los roles y folios de
 | Datos Generales · Consultar Unidades y Comportamientos | Administrador local o Sistemas, México 01 | Conforme. Ambos accesos 200. | Conforme. Ambos accesos 200. |
 | Datos Generales · Unidad Alta, buscar, reabrir y cambiar | Administrador de catálogos, México 01 | Conforme. `ZK6`, ID `5000000000`, Alta 201 y Cambio 200 con descripción persistente. | Conforme. `ZCD`, ID `5000000001`, Alta 201 y Cambio 200 con descripción persistente. |
 | Datos Generales · Unidad Duplica | Administrador de catálogos, México 01 | Pendiente. | Conforme. `ZOP`, ID `5000000002`, duplica `ZCD` con 201 y reapertura de la ficha nueva. |
-| Datos Generales · Rechazo de Baja sin permiso y Baja de la ficha de prueba | Administrador de catálogos, México 01 | Conforme el rechazo `403 GENERAL_DATA_FORBIDDEN`. Pendiente dar de baja `ZK6`, reabierta con 200, con una cuenta autorizada. | Falla en `a819ec6`. La Baja de `ZCD` y `ZOP` devolvió `503 CATALOG_UNAVAILABLE`. PostgreSQL devolvió `42703` al buscar `FINV.UCOD`. |
+| Datos Generales · Rechazo de Baja sin permiso y Baja de la ficha de prueba | Administrador de catálogos, México 01 | Conforme el rechazo `403 GENERAL_DATA_FORBIDDEN`. Pendiente dar de baja `ZK6`, reabierta con 200, con una cuenta autorizada. | Conforme en `ff55f55`. `ZCD` y `ZOP` respondieron 200 al confirmar Baja. Ambas fichas devolvieron 404 y desaparecieron de la búsqueda. |
 | Datos Generales · Parámetros, familias, almacenes, tipos de movimiento y permisos | Administrador de catálogos, compañía efectiva | Pendiente de Alta, consulta, Cambio, Duplica y Baja donde apliquen. | Pendiente por acción. Se conserva la evidencia anterior de los tipos PQ, RQ y FQ. |
 | Reportes · Generar Estado de resultados | Usuario con permiso del reporte, consolidado | Falla documentada en el recorrido integral con `409 BRANCH_INCOME_STATEMENT_CONFIGURATION`. | Pendiente de generar y cotejar el reporte. Las opciones respondieron 200. |
 | Reportes · Inventario por familia y Ventas por familia, consulta y exportación | Usuario con permiso del reporte, México 01 | Conforme para los filtros y fechas del recorrido integral. | Conforme para los filtros y fechas del recorrido integral. |
 | Timbrado · Sellar y reabrir | Facturista autorizado, México | Pendiente de autorización expresa después de completar el CRUD. | Pendiente por el mismo requisito. |
+
+### Corrección y publicación de Baja de unidades
+
+En `a819ec6`, la Baja desde Unidades devolvió `503 CATALOG_UNAVAILABLE`.
+PostgreSQL devolvió `42703` al buscar `FINV.UCOD`. La corrección usa la unidad
+principal, la alterna y el enlace a FUNIDAD. También comprueba las unidades de
+clasificación de los productos web antes de registrar la baja. En desarrollo,
+la unidad histórica `1` devolvió uso y `ZK6` devolvió ausencia de referencias.
+Una prueba de integración verificó el rechazo al intentar dar de baja una
+unidad de un producto web vigente y el éxito después de la baja del producto.
+
+Se publicó la API `ff55f55434c8b29208e6954ebda4e67707c00486` con imagen saludable
+`sha256:072175542322fbf21d11e09aef0f3f5e02e8eabcbe79cb4059e533e3cf7e044d` y el
+build de frontend `b3db8a9fc7fa51d6bb24c1166a5bdafc7e4cd39b`. La API completó
+572 pruebas. Firebase sirvió `index-CMRE68Wb.js` con el SHA-256 verificado.
+Playwright confirmó la baja de `ZCD` y `ZOP` desde la web del piloto y el 404
+al volver a consultar cada ficha. En desarrollo, `ZK6` se dio de alta antes
+de comprobar el permiso de Baja. La sesión del administrador local carece de
+`ECIA#6/5` y la ficha sigue activa en `tuvansa_erp_local`.
