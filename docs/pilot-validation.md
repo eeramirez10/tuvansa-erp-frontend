@@ -516,3 +516,27 @@ visual se registró con Win32.
 La evidencia Playwright de Compras, Ventas, accesos y consultas se guardó
 en los archivos privados `20261217-pruebas-integrales-*.json` bajo
 `captures/` del backend.
+
+## Catálogos de Clientes y Proveedores · 17 de diciembre de 2026
+
+Se reprodujo la demora en la sesión de Sistemas (grupo 0) en México. La API
+del piloto tardó 10.450 s en devolver la primera ficha de Clientes y 9.650 s
+para Proveedores. La consulta directa de esas fichas tardó 177 y 254 ms.
+La búsqueda por código tardó 12.577 y 12.283 s, respectivamente. El listado
+de 100 clientes excedió 15 s y el de 100 proveedores tardó 13.221 s.
+Los endpoints devolvieron las aperturas y búsquedas lentas a través de la API.
+La comparación `EXPLAIN ANALYZE` atribuyó gran parte de ese tiempo a la
+compilación JIT de PostgreSQL para los filtros históricos por multicía.
+
+| Módulo y acción | Rol y multicía | Desarrollo | Piloto |
+| --- | --- | --- | --- |
+| Clientes · Alta, buscar, reabrir y cambiar Contacto | Administrador local o Sistemas, México 01 | Conforme. `CVVPGAZ`, ID `1600000000`. Alta 201 y Cambio 200. El contacto persistió al volver por URL. | Pendiente |
+| Clientes · Baja, consulta y búsqueda posteriores | Administrador local o Sistemas, México 01 | Conforme. Baja 204 de `CVVPGAZ`, consulta 404 y ausencia en la búsqueda. | Pendiente |
+| Proveedores · Alta, buscar, reabrir y cambiar Contacto | Administrador local o Sistemas, México 01 | Conforme. `PVVQBV`, ID `1500000000`. Alta 201 y Cambio 200. El contacto persistió al volver por URL. | Pendiente |
+| Proveedores · Baja, consulta y búsqueda posteriores | Administrador local o Sistemas, México 01 | Conforme. Baja 204 de `PVVQBV`, consulta 404 y ausencia en la búsqueda. | Pendiente |
+| Clientes y Proveedores · rechazo por permisos y baja con documentos | Cuentas existentes con permisos efectivos | Pendiente | Pendiente |
+| Clientes y Proveedores · apertura, búsqueda y acceso directo | Sistemas, siete multicías | Pendiente para las sucursales distintas de México. El entorno local ofrece sólo México. | Pendiente en la revisión del pase |
+| Clientes · Saldo → Cobrar · preparación | Sistemas, México 01 | Pendiente en la revisión del pase | Falla en el recorrido previo sobre `FQ000006`. Excedió 15 s. |
+
+Playwright conservó el detalle por acción en `captures/20261217-catalogos-*.json`
+en el backend. Las dos fichas de prueba locales quedaron dadas de baja.
