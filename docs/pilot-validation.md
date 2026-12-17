@@ -608,7 +608,8 @@ Los casos anteriores de Compras y Ventas conservan los roles y folios de
 | Compras · Apertura de Órdenes y Recepciones | Administrador local o Sistemas, México 01 | Conforme. 200 en las dos vistas. | Conforme. 200 en las dos vistas. |
 | Compras · Alta, reapertura, confirmar partidas, recepción parcial, imprimir y baja de orden | Captura de Compras, México 01 | Conforme en el recorrido integral de `O000005` y `RA59622`. | Conforme en el recorrido integral de `O000006` y `RA59622`. |
 | Compras · Autorización personal de orden | Firmante A–F, México 01 | Pendiente. La vista reportó que faltan autorizadores configurados. | Pendiente por la misma configuración. |
-| Compras · Cambio a orden o recepción, cambio de proveedor y cancelación con pago aplicado | Captura de Compras y Recepciones, México 01 | Pendiente de recorrido con esas variantes. | Pendiente. |
+| Compras · Cambio a orden o recepción, Cambia Prv de orden y cancelación con pago aplicado | Captura de Compras y Recepciones, México 01 | Pendiente de recorrido con esas variantes. | Pendiente. |
+| Compras · Cambia Prv de recepción y cancelación con el proveedor efectivo | Grupo con permiso `ERECEPC#13/44`, México 01 | Conforme. `RA59626` pasó de `35436` a `35341`. Se comprobó el rechazo sin el permiso. | Conforme con Seguridad activa. `RA59626` reabrió cancelada con `35341` y póliza `3KR00000005`. |
 | Compras y Contabilidad · Reabrir recepción cancelada y contrapartida | Administrador local o Sistemas, México 01 | Conforme. `RA59622` y `3KR00000001` devolvieron 200. La póliza compensatoria sigue aplicada. | Conforme. Mismos folios en la base oficial del piloto y póliza aplicada. |
 | Ventas · Apertura de Pedidos y Facturación | Administrador local o Sistemas, México 01 | Conforme. `P010773` y `0007069` devolvieron 200. | Conforme. Mismos documentos históricos. |
 | Ventas · Alta, reapertura, remisión y factura en MXN y USD | Capturista de Ventas, México 01 o 15 | Conforme en el recorrido integral de `PQ000006` y `PQ000007`. | Conforme en el recorrido integral de `PQ000008` y `PQ000009`. |
@@ -653,3 +654,62 @@ que el acceso efectivo a Baja volvió a estar denegado. REA observó el aviso
 de baja (`ev_19c73b3df5c98b68d0b34e1d750316fcf8526c71574b75458d30aee69cb99666`)
 y la configuración restaurada
 (`ev_420c61afded97d10f478b263dc2ff9fd3085ebb00ba38b3ba29ef52613d12b52`).
+
+### Cambia Prv de recepción con Seguridad activa · México 01
+
+El 17 de diciembre de 2026 la API `4279197f02071916bbe68b09f287d05882388357`
+sirvió desarrollo en el puerto 3000 con `tuvansa_erp_local`. El frontend
+validado en el puerto 5173 se compiló desde `b2da41c`. El pase publicó la
+API por SSH en Ubuntu con `tuvansa_erp` y la imagen saludable
+`sha256:f1cdff61b0850c69b4528081449b454e9c5c30d24baf98e948896846e92dea62`.
+Firebase sirvió `index-CMRE68Wb.js` y `purchase-receptions-route-CEX4pNCS.js`
+con los mismos hashes SHA-256 que el build. La configuración de Factura
+Digital se verificó en el backend principal. El sandbox tenía llave en
+desarrollo y carecía de ella en piloto. El timbrado estaba deshabilitado
+en ambos entornos.
+
+La API usó el permiso efectivo `ERECEPC#13/44` para vista previa, selector
+y guardado. En piloto `CIACLAVES` estaba en 1 y `HUSER0` en 1, sin
+validación de supervisor ni ajuste web para ese permiso. En desarrollo se
+retiró temporalmente el permiso del grupo 0 en la cuenta existente
+`erp-local-admin`. La vista previa quedó bloqueada, el selector devolvió
+una lista vacía y guardar con una revisión obtenida antes del retiro
+devolvió 403 `PURCHASE_RECEPTION_SUPPLIER_CHANGE_FORBIDDEN`. El permiso
+volvió a **Heredar** y se comprobó que la misma sesión recuperó el acceso.
+
+| Entorno y sesión | Orden y recepción | Cargo transferido de `35436` a `35341` | Existencia de `01300958` en almacén 01 | Póliza aplicada RA → K |
+| --- | --- | --- | --- | --- |
+| Desarrollo · `erp-local-admin`, grupo 0 | `O000009` · `RA59626` | $39.82 MXN | 1177.62 → 1178.62 → 1177.62 | `3W00000005` → `3KR00000005` |
+| Piloto · `sistemas`, grupo 0 | `O000010` · `RA59626` | $35.40 MXN | 0 → 1 → 0 | `3W00000008` → `3KR00000005` |
+
+En ambas bases, la recepción reabrió con `35341` y el cargo íntegro.
+**Saldo** y **Movimientos** de Proveedores mostraron el traslado a
+`35341`. La orden conservó `35436` y una unidad pendiente. La cancelación
+registró un K por el mismo importe con `35341`. Se cotejó cada cuenta de
+las pólizas y la inversión de sus cargos y abonos. Los dos proveedores
+volvieron a saldo cero y la existencia recuperó su valor inicial.
+La orden recuperó dos unidades pendientes antes de desconfirmar y dar de
+baja las órdenes de prueba. Ambas órdenes devolvieron 404 y ambas
+recepciones reabrieron canceladas.
+
+En piloto, la consulta directa del movimiento devolvió el folio
+`RA59626`, proveedor `35341`, almacén `01` y una unidad. Queda pendiente
+el buscador de **Inventarios → Documentos**. Sus consultas devolvieron
+500 y el contenedor reportó `42P01` por ausencia de
+`tuvansa.inventory_movement_documents`. El cotejo de existencias se hizo
+en la ficha del producto y por almacén.
+
+| Observación REA | Desarrollo | Piloto |
+| --- | --- | --- |
+| Recepción reabierta tras Cambia Prv | `ev_46326d07966be3ebef147f00d4b3ccb0d9ce3e3ee0729d42cc4fc9ae287b6832` | `ev_5232102ae5d6e193676fdba29a11e71b39c4f15988441125a222639ce5f8e97e` |
+| Movimientos del proveedor efectivo tras cancelar | `ev_6929a8a5f68082de7b2fb6f33faa743e0ec181682415a545f61eb016b4b4e0cc` | `ev_e6cce12264d5e6129e01cc631896096e54967f05745c098ceefb541998389f5e` |
+
+Playwright guardó estados y capturas privadas bajo
+`20261217-cambia-prv-sesion-*` en `captures/` de la API. La sesión 199
+de OMNIS conservó `C:/PROSCAI/proscai_German - pruebas.LBR` y su conexión
+ODBC. Se cotejaron `ERECEPC#13/23` e `INICIO/30` con la exportación de
+procedimientos y se comprobó la sesión por Windows UI Automation. REA
+reportó que la biblioteca estaba bloqueada por la sesión abierta.
+
+Quedan pendientes la firma personal para **Cambia Prv** de orden y
+**Autorizar O.C.**, el circuito de movimientos de almacén y el timbrado.
