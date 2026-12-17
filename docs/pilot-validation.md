@@ -384,3 +384,23 @@ a `127.0.0.1:3306`. La ventana nativa mostró `FA23492` con
 paridad 17.1552, total de 83.38 USD y cargo de 1,430.42 MXN.
 REA encontró la biblioteca bloqueada por OMNIS. La captura visual quedó
 en `captures/usd-ticket-native-window.png` en el backend.
+
+Ubuntu sirvió la API `7b8a4c1d2a6e1c2b89add79cafa4573f447555c1` en
+`tuvansa_erp` con el digest
+`sha256:84ebb161532a56ba2da5eb5f0b21b6eaa56e82ffd84bce0871b4c67d4bf39232`.
+Firebase publicó `0eccbae17d857f8cacd1782d7fea9ac7421e5ee9` en la versión
+`136f0af89f3e7aa1` de Hosting. El SHA-256 del paquete principal y el
+de Facturación coincidieron con los archivos servidos por la URL pública.
+Las dos API cargaron Factura Digital en sandbox con el timbrado
+deshabilitado y sin llave sandbox.
+
+En el piloto, `amartine` emitió y reabrió
+`PQ000007 → RQ000005` en el almacén `15`, con precio de 23.96 USD,
+IVA de 3.83 USD, total de 27.79 USD y paridad de 19.9158.
+Auxiliar y PostgreSQL confirmaron un solo cargo de 553.46 MXN y
+una sola salida de una pieza. REA observó la ficha en
+`ev_9517e0030ebd63107ca8b10bf0a7ee23b177260b6a0acbb438284c4514c4491d`.
+`RQ000004` se conservó como referencia. La consulta de conversión de
+`amartine` devolvió `403 SALES_BILLING_FORBIDDEN`. La confirmación
+de `RQ000005` y la reapertura de la FQ quedan pendientes de una
+sesión con `MFACT86` y acceso al almacén `15`.
