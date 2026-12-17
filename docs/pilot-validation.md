@@ -539,7 +539,7 @@ compilación JIT de PostgreSQL para los filtros históricos por multicía.
 | Clientes y Proveedores · rechazo de alta sin sesión | Visitante, México 01 | Conforme. `401 WEB_SESSION_REQUIRED` en ambos. | Conforme. `401 WEB_SESSION_REQUIRED` en ambos. |
 | Clientes y Proveedores · rechazo de alta en sucursal de lectura | Sistemas, grupo 0, almacenes 02–07 | Pendiente. El entorno local ofrece sólo México. | Conforme. Alta deshabilitada y `403 COMPANY_READ_ONLY` para ambos catálogos en las seis sucursales. |
 | Clientes y Proveedores · apertura, búsqueda y acceso directo | Administrador local o Sistemas | Conforme en México 01. Sucursales 02–07 pendientes en el entorno local. | Conforme en las siete multicías. |
-| Clientes · Saldo → Cobrar · preparación | Administrador local o Sistemas, México 01 | Conforme. `FQ000003`, 200, 24 cuentas y cobro habilitado. | Falla en `ef54021`. `FQ000006` aún superó el tiempo de espera. |
+| Clientes · Saldo → Cobrar · preparación | Administrador local o Sistemas, México 01 | Conforme. `FQ000003`, 200 en 2.079 s, 24 cuentas y cobro habilitado. | Conforme en `a819ec6`. `FQ000006`, 200 en 3.006 s, 25 cuentas y cobro habilitado. En `ef54021` el mismo folio superó el tiempo de espera. |
 
 Playwright conservó el detalle por acción en `captures/20261217-catalogos-*.json`
 en el backend. Las cuatro fichas de prueba quedaron dadas de baja. REA observó
@@ -565,3 +565,65 @@ La búsqueda por código tardó 264–331 ms. La apertura de la vista tardó
 | Querétaro 05 | `000003` · 4.204 s | `000002` · 0.532 s |
 | Cancún 06 | `000003` · 7.932 s | `000002` · 0.821 s |
 | Cabos 07 | `000003` · 3.670 s | `000002` · 0.391 s |
+
+### Publicación y verificación de Cobrar
+
+El pase coordinado sirvió la API `a819ec6c393a6fa9b047cb220c714220200b43c0`
+en Ubuntu sobre `tuvansa_erp`, con imagen saludable
+`sha256:4e6b88d2c5b1698e5eb027d1e19b6b519b10cb0e754a36e505537e3d35673fd0`.
+Firebase publicó el build de `889ebeafdd1e5a7dee4aa50bc43fa34b1fecd4e6`.
+El JavaScript `index-CMRE68Wb.js` servido por Hosting coincidió con el SHA-256
+del build local. La API local ejecutó la revisión desde el repositorio
+principal con su configuración de `tuvansa_erp_local`. Ambos entornos cargaron
+la configuración de Factura Digital desde el backend. El entorno reportado
+fue sandbox, con emisión y validación fiscal deshabilitadas y llave sandbox
+ausente.
+
+El segundo ajuste eliminó el cálculo del mayor bancario al preparar el
+selector de depósitos o pagos. En PostgreSQL, una página de 250 cuentas en
+México pasó de 1,491 a 269 ms con las mismas reglas de multicía. REA observó
+**Cobrar** y el selector de cuentas para `FQ000006` en el piloto
+(`ev_f2b9276d8f5b3c656c477d37265729b8e7e004c6b92756efad43e2120d20749b`).
+También observó **Encuentra cliente** y **Encuentra proveedor** en desarrollo
+(`ev_b0965207440b137651931f87f8e8b284fefeee6ead830fa86c5af9b888a4107f` y
+`ev_5707179fe51021c9fe4d25d5ad9abf797c0a2c8e6357fcce357198b058fcdca2`) y la
+búsqueda de Proveedores del piloto
+(`ev_b41202c7d49f6cb66ebc29227dea1e60946f38032dc31a3075c610a4518f4e0c`).
+
+### Continuación por módulo
+
+El recorrido actual en México 01 usó el administrador local y Sistemas en
+el piloto, ambos del grupo 0. El detalle de HTTP y rutas quedó en los archivos
+privados `20261217-cobertura-lecturas-*.json` y `20261217-productos-*.json`.
+Los casos anteriores de Compras y Ventas conservan los roles y folios de
+[Pruebas integrales](#pruebas-integrales--17-de-diciembre-de-2026).
+
+| Módulo y acción | Rol y multicía | Desarrollo | Piloto |
+| --- | --- | --- | --- |
+| Inventarios · Producto Alta | Administrador local o Sistemas, México 01 | Conforme. `PRVRW917V`, 201. | Conforme. `PRVRW9N5G`, 201. |
+| Inventarios · Buscar, abrir, Cambio y reabrir producto | Administrador local o Sistemas, México 01 | Conforme. `PRVRW917V`, Cambio 200 con descripción persistente. | Conforme. `PRVRW9N5G`, Cambio 200 con descripción persistente. |
+| Inventarios · Baja de producto y consulta posterior | Administrador local o Sistemas, México 01 | Conforme. `PRVRW917V`, 204 y consulta 404. | Conforme. `PRVRW9N5G`, 204 y consulta 404. |
+| Inventarios · Rechazo de baja con existencias o movimientos | Operador de Inventarios, México 01 | Pendiente. | Pendiente. |
+| Inventarios · Alta, consulta, cambio o cancelación de movimientos de almacén | Operador de Inventarios, almacén habilitado | Pendiente de circuito con afectación y comprobación de existencias por separado. | Pendiente. |
+| Compras · Apertura de Órdenes y Recepciones | Administrador local o Sistemas, México 01 | Conforme. 200 en las dos vistas. | Conforme. 200 en las dos vistas. |
+| Compras · Alta, reapertura, confirmar partidas, recepción parcial, imprimir y baja de orden | Captura de Compras, México 01 | Conforme en el recorrido integral de `O000005` y `RA59622`. | Conforme en el recorrido integral de `O000006` y `RA59622`. |
+| Compras · Autorización personal de orden | Firmante A–F, México 01 | Pendiente. La vista reportó que faltan autorizadores configurados. | Pendiente por la misma configuración. |
+| Compras · Cambio a orden o recepción, cambio de proveedor y cancelación con pago aplicado | Captura de Compras y Recepciones, México 01 | Pendiente de recorrido con esas variantes. | Pendiente. |
+| Compras y Contabilidad · Reabrir recepción cancelada y contrapartida | Administrador local o Sistemas, México 01 | Conforme. `RA59622` y `3KR00000001` devolvieron 200. La póliza compensatoria sigue aplicada. | Conforme. Mismos folios en la base oficial del piloto y póliza aplicada. |
+| Ventas · Apertura de Pedidos y Facturación | Administrador local o Sistemas, México 01 | Conforme. `P010773` y `0007069` devolvieron 200. | Conforme. Mismos documentos históricos. |
+| Ventas · Alta, reapertura, remisión y factura en MXN y USD | Capturista de Ventas, México 01 o 15 | Conforme en el recorrido integral de `PQ000006` y `PQ000007`. | Conforme en el recorrido integral de `PQ000008` y `PQ000009`. |
+| Ventas · Cambio o baja de pedido, autorización y cancelación de remisión | Capturista o autorizador, México y almacén efectivo | Pendiente de probar cada acción y cotejar los efectos en los documentos abiertos. | Pendiente. |
+| Proveedores · Paga sobre recepción cancelada | Administrador local o Sistemas, México 01 | Conforme. `RA59622` obtiene 200 y muestra «El documento está cancelado». | Conforme. Mismo bloqueo. |
+| Cobranza y Pagos · Confirmar, reabrir y revertir; cotejar Bancos y Contabilidad | Responsable de Cobranza o Pagos, México 01 | Pendiente de definir la cuenta de prueba para los asientos. La preparación de `FQ000003` ofrece 24 cuentas. | Pendiente. La preparación de `FQ000006` ofrece 25 cuentas. |
+| Bancos · Abrir ficha y consultar listado | Administrador local o Sistemas | Conforme en México. Ficha `6589` y 25 cuentas en 50 ms. | Conforme. Ficha de México `6589`. El listado de 25 cuentas obtuvo 200 en las siete multicías, entre 1.197 y 2.634 s. |
+| Bancos · Alta, cambio y baja; traspaso, conciliación, impresión y reversión | Operador de Bancos, cuenta y multicía efectivas | Pendiente de ejecución completa por acción. La consulta de Conciliar en México está registrada en el recorrido integral. | Pendiente de ejecución completa por acción. |
+| Contabilidad · Listado y consulta | Administrador local o Sistemas, México 01 | Conforme. Lista 200 y contrapartida aplicada `3KR00000001`. | Conforme. Mismo folio compensatorio. |
+| Contabilidad · Alta, cambio, duplicar, aplicar, baja o reversión de póliza manual | Operador de Pólizas, México 01 | Pendiente. | Pendiente. |
+| Datos Generales · Consultar Unidades y Comportamientos | Administrador local o Sistemas, México 01 | Conforme. Ambos accesos 200. | Conforme. Ambos accesos 200. |
+| Datos Generales · Unidad Alta, buscar, reabrir y cambiar | Administrador de catálogos, México 01 | Conforme. `ZK6`, ID `5000000000`, Alta 201 y Cambio 200 con descripción persistente. | Conforme. `ZCD`, ID `5000000001`, Alta 201 y Cambio 200 con descripción persistente. |
+| Datos Generales · Unidad Duplica | Administrador de catálogos, México 01 | Pendiente. | Conforme. `ZOP`, ID `5000000002`, duplica `ZCD` con 201 y reapertura de la ficha nueva. |
+| Datos Generales · Rechazo de Baja sin permiso y Baja de la ficha de prueba | Administrador de catálogos, México 01 | Conforme el rechazo `403 GENERAL_DATA_FORBIDDEN`. Pendiente dar de baja `ZK6`, reabierta con 200, con una cuenta autorizada. | Falla en `a819ec6`. La Baja de `ZCD` y `ZOP` devolvió `503 CATALOG_UNAVAILABLE`. PostgreSQL devolvió `42703` al buscar `FINV.UCOD`. |
+| Datos Generales · Parámetros, familias, almacenes, tipos de movimiento y permisos | Administrador de catálogos, compañía efectiva | Pendiente de Alta, consulta, Cambio, Duplica y Baja donde apliquen. | Pendiente por acción. Se conserva la evidencia anterior de los tipos PQ, RQ y FQ. |
+| Reportes · Generar Estado de resultados | Usuario con permiso del reporte, consolidado | Falla documentada en el recorrido integral con `409 BRANCH_INCOME_STATEMENT_CONFIGURATION`. | Pendiente de generar y cotejar el reporte. Las opciones respondieron 200. |
+| Reportes · Inventario por familia y Ventas por familia, consulta y exportación | Usuario con permiso del reporte, México 01 | Conforme para los filtros y fechas del recorrido integral. | Conforme para los filtros y fechas del recorrido integral. |
+| Timbrado · Sellar y reabrir | Facturista autorizado, México | Pendiente de autorización expresa después de completar el CRUD. | Pendiente por el mismo requisito. |
