@@ -530,13 +530,38 @@ compilación JIT de PostgreSQL para los filtros históricos por multicía.
 
 | Módulo y acción | Rol y multicía | Desarrollo | Piloto |
 | --- | --- | --- | --- |
-| Clientes · Alta, buscar, reabrir y cambiar Contacto | Administrador local o Sistemas, México 01 | Conforme. `CVVPGAZ`, ID `1600000000`. Alta 201 y Cambio 200. El contacto persistió al volver por URL. | Pendiente |
-| Clientes · Baja, consulta y búsqueda posteriores | Administrador local o Sistemas, México 01 | Conforme. Baja 204 de `CVVPGAZ`, consulta 404 y ausencia en la búsqueda. | Pendiente |
-| Proveedores · Alta, buscar, reabrir y cambiar Contacto | Administrador local o Sistemas, México 01 | Conforme. `PVVQBV`, ID `1500000000`. Alta 201 y Cambio 200. El contacto persistió al volver por URL. | Pendiente |
-| Proveedores · Baja, consulta y búsqueda posteriores | Administrador local o Sistemas, México 01 | Conforme. Baja 204 de `PVVQBV`, consulta 404 y ausencia en la búsqueda. | Pendiente |
-| Clientes y Proveedores · rechazo por permisos y baja con documentos | Cuentas existentes con permisos efectivos | Pendiente | Pendiente |
-| Clientes y Proveedores · apertura, búsqueda y acceso directo | Sistemas, siete multicías | Pendiente para las sucursales distintas de México. El entorno local ofrece sólo México. | Pendiente en la revisión del pase |
-| Clientes · Saldo → Cobrar · preparación | Sistemas, México 01 | Pendiente en la revisión del pase | Falla en el recorrido previo sobre `FQ000006`. Excedió 15 s. |
+| Clientes · Alta, buscar, reabrir y cambiar Contacto | Administrador local o Sistemas, México 01 | Conforme. `CVVPGAZ`, ID `1600000000`. Alta 201 y Cambio 200. El contacto persistió al volver por URL. | Conforme. `CVW6ML`, ID `1600000000`. Alta 201, Cambio 200 y contacto persistente en la reapertura. |
+| Clientes · Baja, consulta y búsqueda posteriores | Administrador local o Sistemas, México 01 | Conforme. Baja 204 de `CVVPGAZ`, consulta 404 y ausencia en la búsqueda. | Conforme. Baja 204 de `CVW6ML`, consulta 404 y ausencia en la búsqueda. |
+| Proveedores · Alta, buscar, reabrir y cambiar Contacto | Administrador local o Sistemas, México 01 | Conforme. `PVVQBV`, ID `1500000000`. Alta 201 y Cambio 200. El contacto persistió al volver por URL. | Conforme. `PVWC02`, ID `1500000000`. Alta 201, Cambio 200 y contacto persistente en la reapertura. |
+| Proveedores · Baja, consulta y búsqueda posteriores | Administrador local o Sistemas, México 01 | Conforme. Baja 204 de `PVVQBV`, consulta 404 y ausencia en la búsqueda. | Conforme. Baja 204 de `PVWC02`, consulta 404 y ausencia en la búsqueda. |
+| Clientes · Baja con documento relacionado | Administrador local o Sistemas, México 01 | Conforme. Cliente `20307`, `FQ000003`. `409 CLIENT_IN_USE` y reapertura de la ficha con 200. | Conforme. Cliente `20307`, `FQ000006`. Mismo bloqueo y reapertura 200. |
+| Proveedores · Baja con documento relacionado | Administrador local o Sistemas, México 01 | Conforme. Proveedor `5327`, `RA59622`. La dependencia de documentos y movimientos bloqueó la confirmación. | Conforme. Mismo proveedor, folio del piloto y bloqueo visible. |
+| Clientes y Proveedores · rechazo de alta sin sesión | Visitante, México 01 | Conforme. `401 WEB_SESSION_REQUIRED` en ambos. | Conforme. `401 WEB_SESSION_REQUIRED` en ambos. |
+| Clientes y Proveedores · rechazo de alta en sucursal de lectura | Sistemas, grupo 0, almacenes 02–07 | Pendiente. El entorno local ofrece sólo México. | Conforme. Alta deshabilitada y `403 COMPANY_READ_ONLY` para ambos catálogos en las seis sucursales. |
+| Clientes y Proveedores · apertura, búsqueda y acceso directo | Administrador local o Sistemas | Conforme en México 01. Sucursales 02–07 pendientes en el entorno local. | Conforme en las siete multicías. |
+| Clientes · Saldo → Cobrar · preparación | Administrador local o Sistemas, México 01 | Conforme. `FQ000003`, 200, 24 cuentas y cobro habilitado. | Falla en `ef54021`. `FQ000006` aún superó el tiempo de espera. |
 
 Playwright conservó el detalle por acción en `captures/20261217-catalogos-*.json`
-en el backend. Las dos fichas de prueba locales quedaron dadas de baja.
+en el backend. Las cuatro fichas de prueba quedaron dadas de baja. REA observó
+la ficha, **Saldo** y **Cobrar** del cliente `20307` en el piloto
+(`ev_4c62fe70cd99d9d05e7380499fb9671b9f20605f23af92fd6f39f2a53efd7bef`).
+El adaptador de procesos de REA reportó `capability_unavailable` en Windows.
+Win32 observó las fichas de Clientes y Proveedores y **Encuentra proveedor**
+en la sesión `199` de German Pruebas con su conexión existente a `127.0.0.1:3306`.
+
+### Tiempos del piloto por multicía
+
+Sistemas, grupo 0. Los listados devolvieron 100 fichas con HTTP 200 en ambos
+catálogos. Los accesos directos devolvieron la ficha indicada con HTTP 200.
+La búsqueda por código tardó 264–331 ms. La apertura de la vista tardó
+1.38–2.42 s según el catálogo y la sucursal.
+
+| Multicía y almacén | Ficha de cliente y listado | Ficha de proveedor y listado |
+| --- | --- | --- |
+| México 01 | `000001` · 5.385 s | `000002` · 0.902 s |
+| Monterrey 02 | `000003` · 5.977 s | `000002` · 0.805 s |
+| Veracruz 03 | `000003` · 6.562 s | `000002` · 0.756 s |
+| Mexicali 04 | `000001` · 4.554 s | `000002` · 0.401 s |
+| Querétaro 05 | `000003` · 4.204 s | `000002` · 0.532 s |
+| Cancún 06 | `000003` · 7.932 s | `000002` · 0.821 s |
+| Cabos 07 | `000003` · 3.670 s | `000002` · 0.391 s |
