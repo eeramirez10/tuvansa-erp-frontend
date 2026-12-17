@@ -305,3 +305,37 @@ Pedido con una pieza en el almacén `15`. La API devolvió 201 y la
 consulta por folio confirmó la partida y el total. REA observó el
 pedido reabierto en la misma ventana de Chrome
 (`ev_98da98d7f7f13bfc2f1ed21e76a80e23729bf9a4d73146be39c6bc06c4e597f2`).
+
+## Remisión web en USD · 16 de diciembre de 2026
+
+| Acción | Desarrollo, `erp-local-admin`, almacén `01` | Piloto, `amartine`, almacén `15` |
+| --- | --- | --- |
+| Buscar el pedido y confirmar el tipo de cambio | `PQ000002` mostró 17.0958 MXN por USD con el comportamiento 58 desactivado. Al activarlo se abrió el diálogo. Con Monedas se confirmó el cambio a 17.1552 y se verificó su auditoría. La vista anterior recibió 409 y la nueva mostró 17.1552. | Pendiente en la sesión autenticada. |
+| Emitir y reabrir ambos folios | `PQ000002 → RQ000002`. Precio de 23.96 USD, IVA de 3.83 USD, total de 27.79 USD y un cargo de 476.74 MXN. PostgreSQL confirmó una sola salida de una pieza. El reintento recuperó `RQ000002` incluso después de restaurar la paridad. | Pendiente en la sesión autenticada. |
+| Cancelar y regenerar | La cancelación de `RQ000002` repuso una pieza, registró un abono de 476.74 MXN y dejó saldo cero y una pieza pendiente en `PQ000002`. | El plan del piloto pide dejar la remisión emitida abierta en Chrome. |
+| Regresión en pesos | `PQ000003 → RQ000003` conservó el precio de 50 MXN y el IVA de 8 MXN. La cancelación revirtió la salida y el cargo único de 58 MXN. | La versión publicada se comprobó desde la URL pública. |
+
+Desarrollo utilizó la API principal en el puerto `3000`, Vite en
+`5173` y PostgreSQL `tuvansa_erp_local` en el puerto `55484`. Se
+restauraron la paridad de 17.0958 y el valor de OMNIS del comportamiento 58
+al terminar. REA observó **Tipo de cambio** en
+`ev_2fffd1794c6888cd58ed3d3916be0b90af0cf164ade4d018e66121dab04c1ed8`
+y la RQ reabierta en
+`ev_2f0d2eaba32437155d113c687f2c494571be4ae779f13fae3c4f40bee661399d`.
+El plan registra el cotejo nativo `P017787 → FA23492`. El nuevo cotejo
+queda pendiente porque el archivo `C:/PROSCAI/proscai_German - pruebas.LBR`
+no estaba disponible en esa ruta.
+
+La API `5ca0adac5b97d4941a8e2ccb60e5782ff3eb7e61` quedó saludable en
+Ubuntu con `tuvansa_erp`. Firebase sirvió el build de
+`cfbbfc00e581f5bcb8ec568d15dff8d5b3e44a2c`. Los hashes SHA-256 del
+paquete principal y del diálogo coincidieron con el build local. REA
+registró la respuesta 200 de la API a la web pública en
+`ev_4568bc677d7101b9d78d7ed0bb6f87ffb6f95d3cc0e2b435fc9046c9a379eddb`.
+La API principal y el contenedor piloto reportaron Factura Digital en
+sandbox con timbrado deshabilitado y sin llave sandbox cargada.
+
+La API pasó lint, build y 567 pruebas. El frontend pasó lint, typecheck
+y build. La revisión automática rechazó la apertura del perfil de Chrome
+del piloto. La emisión con `amartine` quedó pendiente de recuperar esa
+sesión.
