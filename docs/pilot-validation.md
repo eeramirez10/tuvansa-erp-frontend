@@ -622,7 +622,7 @@ Los casos anteriores de Compras y Ventas conservan los roles y folios de
 | Datos Generales · Consultar Unidades y Comportamientos | Administrador local o Sistemas, México 01 | Conforme. Ambos accesos 200. | Conforme. Ambos accesos 200. |
 | Datos Generales · Unidad Alta, buscar, reabrir y cambiar | Administrador de catálogos, México 01 | Conforme. `ZK6`, ID `5000000000`, Alta 201 y Cambio 200 con descripción persistente. | Conforme. `ZCD`, ID `5000000001`, Alta 201 y Cambio 200 con descripción persistente. |
 | Datos Generales · Unidad Duplica | Administrador de catálogos, México 01 | Pendiente. | Conforme. `ZOP`, ID `5000000002`, duplica `ZCD` con 201 y reapertura de la ficha nueva. |
-| Datos Generales · Rechazo de Baja sin permiso y Baja de la ficha de prueba | Administrador de catálogos, México 01 | Conforme el rechazo `403 GENERAL_DATA_FORBIDDEN`. Pendiente dar de baja `ZK6`, reabierta con 200, con una cuenta autorizada. | Conforme en `ff55f55`. `ZCD` y `ZOP` respondieron 200 al confirmar Baja. Ambas fichas devolvieron 404 y desaparecieron de la búsqueda. |
+| Datos Generales · Rechazo de Baja sin permiso y Baja de la ficha de prueba | Administrador de catálogos, México 01 | Conforme. El rechazo inicial devolvió `403 GENERAL_DATA_FORBIDDEN`. Con el permiso temporal, la Baja de `ZK6` devolvió 200. La consulta posterior devolvió 404 y la búsqueda quedó vacía. | Conforme en `ff55f55`. `ZCD` y `ZOP` respondieron 200 al confirmar Baja. Ambas fichas devolvieron 404 y desaparecieron de la búsqueda. |
 | Datos Generales · Parámetros, familias, almacenes, tipos de movimiento y permisos | Administrador de catálogos, compañía efectiva | Pendiente de Alta, consulta, Cambio, Duplica y Baja donde apliquen. | Pendiente por acción. Se conserva la evidencia anterior de los tipos PQ, RQ y FQ. |
 | Reportes · Generar Estado de resultados | Usuario con permiso del reporte, consolidado | Falla documentada en el recorrido integral con `409 BRANCH_INCOME_STATEMENT_CONFIGURATION`. | Pendiente de generar y cotejar el reporte. Las opciones respondieron 200. |
 | Reportes · Inventario por familia y Ventas por familia, consulta y exportación | Usuario con permiso del reporte, México 01 | Conforme para los filtros y fechas del recorrido integral. | Conforme para los filtros y fechas del recorrido integral. |
@@ -643,6 +643,13 @@ Se publicó la API `ff55f55434c8b29208e6954ebda4e67707c00486` con imagen saludab
 build de frontend `b3db8a9fc7fa51d6bb24c1166a5bdafc7e4cd39b`. La API completó
 572 pruebas. Firebase sirvió `index-CMRE68Wb.js` con el SHA-256 verificado.
 Playwright confirmó la baja de `ZCD` y `ZOP` desde la web del piloto y el 404
-al volver a consultar cada ficha. En desarrollo, `ZK6` se dio de alta antes
-de comprobar el permiso de Baja. La sesión del administrador local carece de
-`ECIA#6/5` y la ficha sigue activa en `tuvansa_erp_local`.
+al volver a consultar cada ficha.
+
+En desarrollo, con autorización del usuario, se concedió temporalmente
+`ECIA#6/5` al grupo 0 de `erp-local-admin`. Playwright confirmó la Baja de
+`ZK6` (ID `5000000000`) en `tuvansa_erp_local`, la consulta posterior 404 y
+cero resultados al buscar por clave. Se restauró **Heredar** y se comprobó
+que el acceso efectivo a Baja volvió a estar denegado. REA observó el aviso
+de baja (`ev_19c73b3df5c98b68d0b34e1d750316fcf8526c71574b75458d30aee69cb99666`)
+y la configuración restaurada
+(`ev_420c61afded97d10f478b263dc2ff9fd3085ebb00ba38b3ba29ef52613d12b52`).
