@@ -322,9 +322,18 @@ al terminar. REA observó **Tipo de cambio** en
 `ev_2fffd1794c6888cd58ed3d3916be0b90af0cf164ade4d018e66121dab04c1ed8`
 y la RQ reabierta en
 `ev_2f0d2eaba32437155d113c687f2c494571be4ae779f13fae3c4f40bee661399d`.
-El plan registra el cotejo nativo `P017787 → FA23492`. El nuevo cotejo
-queda pendiente porque el archivo `C:/PROSCAI/proscai_German - pruebas.LBR`
-no estaba disponible en esa ruta.
+Se reabrieron `P017787` y `FA23492` en
+`C:/PROSCAI/proscai_German - pruebas.LBR`, compañía México, con la
+conexión existente a `127.0.0.1:3306`. El pedido tenía paridad de 17.0958.
+La remisión mostró 17.1552, tres piezas a 23.96 USD, IVA de 11.50 USD y
+total de 83.38 USD. **Auxiliar del documento** mostró el cargo de
+1,430.42 MXN con referencia a `P017787`. Las consultas derivadas de solo
+lectura a `FPENC`, `FPLIN`, `FDOC`, `FAXINV` y `FAX` corroboraron el
+vínculo y las paridades. REA devolvió un bloqueo de lectura de la
+biblioteca abierta. El cotejo visual nativo quedó en las capturas de
+Windows `usd-remission-native-P017787.png`,
+`usd-remission-native-FA23492.png` y
+`usd-remission-native-FA23492-auxiliar.png` bajo `captures/` de la API.
 
 La API `5ca0adac5b97d4941a8e2ccb60e5782ff3eb7e61` quedó saludable en
 Ubuntu con `tuvansa_erp`. Firebase sirvió el build de
