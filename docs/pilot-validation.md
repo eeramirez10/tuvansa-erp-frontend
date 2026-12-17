@@ -310,8 +310,8 @@ pedido reabierto en la misma ventana de Chrome
 
 | Acción | Desarrollo, `erp-local-admin`, almacén `01` | Piloto, `amartine`, almacén `15` |
 | --- | --- | --- |
-| Buscar el pedido y confirmar el tipo de cambio | `PQ000002` mostró 17.0958 MXN por USD con el comportamiento 58 desactivado. Al activarlo se abrió el diálogo. Con Monedas se confirmó el cambio a 17.1552 y se verificó su auditoría. La vista anterior recibió 409 y la nueva mostró 17.1552. | Pendiente en la sesión autenticada. |
-| Emitir y reabrir ambos folios | `PQ000002 → RQ000002`. Precio de 23.96 USD, IVA de 3.83 USD, total de 27.79 USD y un cargo de 476.74 MXN. PostgreSQL confirmó una sola salida de una pieza. El reintento recuperó `RQ000002` incluso después de restaurar la paridad. | Pendiente en la sesión autenticada. |
+| Buscar el pedido y confirmar el tipo de cambio | `PQ000002` mostró 17.0958 MXN por USD con el comportamiento 58 desactivado. Al activarlo se abrió el diálogo. Con Monedas se confirmó el cambio a 17.1552 y se verificó su auditoría. La vista anterior recibió 409 y la nueva mostró 17.1552. | `PQ000006` conservó 17.0958. El comportamiento 58 abrió **Tipo de cambio** y `amartine` confirmó la paridad de Empresa de 19.9158 con su permiso de Facturación. **Cambiar paridad** no apareció y la consulta de Monedas devolvió 403. |
+| Emitir y reabrir ambos folios | `PQ000002 → RQ000002`. Precio de 23.96 USD, IVA de 3.83 USD, total de 27.79 USD y un cargo de 476.74 MXN. PostgreSQL confirmó una sola salida de una pieza. El reintento recuperó `RQ000002` incluso después de restaurar la paridad. | `PQ000006 → RQ000004`. Precio de 23.96 USD, IVA de 3.83 USD, total de 27.79 USD y un solo cargo de 553.46 MXN en **Auxiliar**. PostgreSQL confirmó una sola salida de una pieza en el almacén `15` y el surtido del pedido. El reintento devolvió `RQ000004`. |
 | Cancelar y regenerar | La cancelación de `RQ000002` repuso una pieza, registró un abono de 476.74 MXN y dejó saldo cero y una pieza pendiente en `PQ000002`. | El plan del piloto pide dejar la remisión emitida abierta en Chrome. |
 | Regresión en pesos | `PQ000003 → RQ000003` conservó el precio de 50 MXN y el IVA de 8 MXN. La cancelación revirtió la salida y el cargo único de 58 MXN. | La versión publicada se comprobó desde la URL pública. |
 
@@ -336,6 +336,12 @@ La API principal y el contenedor piloto reportaron Factura Digital en
 sandbox con timbrado deshabilitado y sin llave sandbox cargada.
 
 La API pasó lint, build y 567 pruebas. El frontend pasó lint, typecheck
-y build. La revisión automática rechazó la apertura del perfil de Chrome
-del piloto. La emisión con `amartine` quedó pendiente de recuperar esa
-sesión.
+y build. Tras el inicio de sesión manual de `amartine`, REA observó la
+confirmación de la paridad en
+`ev_e2e3ef7ab06c433a21ea2e584aba76ed6630a396fe9a87cda92ddaef55e305a9`,
+la RQ reabierta en
+`ev_d03e54000c2d4486305e6d9ced86df91705ea55fd9b360432fc7f60dd540250e`
+y el cargo en **Auxiliar** en
+`ev_76b3d4ac0e22ce3b5665a0bc2083dbacb6f92c2771f0c9a3c20c05d0f9fbe736`.
+La [RQ000004](https://tuvansa-erp.web.app/facturacion/7100000000001)
+quedó abierta en la misma pestaña de Chrome.
