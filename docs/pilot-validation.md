@@ -784,3 +784,51 @@ web se verificó mediante la ficha nueva FDTEST en ambos ambientes. Las
 capturas privadas `20261218-fdtest-omnis-375-*` conservan la observación
 nativa. Se comprobó `general_log=OFF` al cerrar el pase. Los dos recorridos
 web están conformes.
+## 2026-12-18 — Cobranza FDTEST y complemento de pago REP 2.0
+
+Se completó el pase en México con las sesiones existentes `erp-local-admin` (desarrollo, `tuvansa_erp_local`) y `sistemas` (piloto, `tuvansa_erp` en Ubuntu). Se reutilizó **Clientes → Saldo → Cobrar** y se emitieron los REP desde **Clientes → Movimientos → Timbrar complemento de pago**. Los cuatro cobros se registraron por transferencia a la cuenta `1102100001` (BANAMEX, pesos), y los XML llevan forma SAT `03`, tipo `P`, uso `CP01` y Pagos 2.0.
+
+| Ambiente | Factura | Cobro | Parc. | Saldo anterior | Pago | Insoluto | Base IVA | IVA | REP | Póliza |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| Desarrollo | FQ000005 | PAW00000002 | 1 | 58.00 | 20.00 | 38.00 | 17.24 | 2.76 | RP00000501 | 1CW00000002 |
+| Desarrollo | FQ000005 | PAW00000003 | 2 | 38.00 | 38.00 | 0.00 | 32.76 | 5.24 | RP00000502 | 1CW00000003 |
+| Piloto | FQ000008 | PAW00000002 | 1 | 58.00 | 20.00 | 38.00 | 17.24 | 2.76 | RP00000801 | 1CW00000002 |
+| Piloto | FQ000008 | PAW00000003 | 2 | 38.00 | 38.00 | 0.00 | 32.76 | 5.24 | RP00000802 | 1CW00000003 |
+
+| Folio REP | UUID fiscal sandbox | Resultado |
+| --- | --- | --- |
+| RP00000501 | `051a8b9d-c14e-48a3-a7bb-58c421351113` | Vigente y único |
+| RP00000502 | `c210c831-375f-4ee1-a097-e32f58d09385` | Vigente y único |
+| RP00000801 | `548dc7f9-f467-4460-94e0-605b61bd4e0e` | Vigente y único |
+| RP00000802 | `be075262-72ae-4421-8f82-6e435c250db4` | Vigente y único |
+
+El UUID original de FQ000005 es `63b40a5c-9378-416e-bc20-58b80cc94788`; el de FQ000008 es `520272f1-599b-4e02-93d0-92363054432d`. Se comprobaron los documentos relacionados en los REP, las dos parcialidades y los saldos. Los folios PA y pólizas coinciden entre ambientes porque las bases son independientes.
+
+| Comprobación | Desarrollo | Piloto |
+| --- | --- | --- |
+| Abonos y saldo final de factura | 58.00 / 0.00 | 58.00 / 0.00 |
+| Depósitos bancarios | 20.00 y 38.00 | 20.00 y 38.00 |
+| Pólizas aplicadas | Debe = Haber, diferencia cero | Debe = Haber, diferencia cero |
+| Cuentas contables | 1102100001 debe; 1105001 haber | 1102100001 debe; 1105001 haber |
+| XML y PDF descargados desde Movimientos | 2 de 2 | 2 de 2 |
+| Reintento POST con sesión administrativa | Mismo UUID, único en proveedor | Mismo UUID, único en proveedor |
+| Consulta previa de reversión PA con REP | Bloqueada por situación fiscal | Bloqueada por situación fiscal |
+| Reapertura después de cerrar timbrado | REP y descargas disponibles; POST 503 | REP y descargas disponibles; POST 503 |
+| Saldo disponible Factura Digital Sandbox | 5 tras validar | 3 tras validar |
+
+**OMNIS y REA.** Se continuó `C:/PROSCAI/proscai_German - pruebas.LBR`, sesión 375, PID 14012, conexión MySQL establecida a `127.0.0.1:3306`. REA confirmó que la biblioteca original estaba bloqueada por el runtime (`EBUSY`); se mantuvo la sesión nativa y se cotejó visualmente **Saldo**, **Movimientos** (abono PA por 197.66, saldo 0 y póliza 112303-0166) y **Clientes → Movimientos CxC → Captura de movimientos** (cliente, moneda, TC, documento, cantidad, tipo, fecha, vencimiento y referencia). Se cerró la captura con Cancelar sin registrar otro movimiento. `general_log=OFF` al finalizar. Evidencia privada en `captures/20261218-fdtest-omnis-375-rep-*` de la API.
+
+| Evidencia REA web | Identificador |
+| --- | --- |
+| Desarrollo, observación de sesión | `ev_6541283fa7476e169ec11c8096642346bb33d73b509faf29d74d245ca278dc3a` |
+| Desarrollo, RP00000502 reabierto con timbrado cerrado | `ev_f9cad9d69b723640930ccf5af39962abbceaa83cc2c2a513bfeca05cd9441e26` |
+| Piloto, observación de sesión | `ev_8a9d17dae0cbe1b6d886733c402993a6377413599e02076358ba2be151e4c08d` |
+| Piloto, RP00000802 reabierto con timbrado cerrado | `ev_e26172afd760cb39ecbdbf98779b831dee7cd224217278542a0b6ad81d1aa688` |
+
+Los archivos privados `captures/rep-{local,pilot}-{20,38}-*`, `rep-{local,pilot}-readback.json`, los XML/PDF y las capturas `rep-{local,pilot}-disabled.png` conservan los cobros, la revisión fiscal, las pólizas, los depósitos y la reapertura. Se probó recuperación por consulta del folio en desarrollo sin enviar otro timbrado. La prueba de respuesta incierta comprueba que un reintento consulta y evita un segundo POST al proveedor.
+
+**Publicación.** API `668fec592bad8a65057dba81898ec1bd0c3a2f11`, imagen `sha256:54ae42c8743cfaacb83650e95c2be91aa5bebd3b5ac3f7b27308fb43bed4909c`, saludable en Ubuntu. Frontend `83bb13d25d0bc6dfdfe6f90f285a418d979e147d`, Firebase Hosting `https://tuvansa-erp.web.app`; el archivo `index-CjTM5bpp.js` servido tiene SHA-256 `2ca7b8b92788c94e0b0894ab5b004b9f91225a9876ddfc3becd9bdc4f4313638` y `accounts-receivable-clients-route-BinlTcPW.js` tiene `209810c999cf2ed575c0964edd28c53ce61f7082bd12a25db2b0daa513a0ca1f`, ambos iguales a los del build local. Chromium conservó temporalmente el índice anterior; se recargó la misma sesión tras cotejar los hashes y se reabrió el cobro ya registrado.
+
+API lint y build correctos; Docker build correcto; 576/576 pruebas con timeout de 20 s (la primera ejecución agotó 5 s en la prueba histórica OMNIS, que pasó aislada y en la repetición completa). Frontend lint, typecheck y build correctos. La configuración del backend principal confirmó la misma llave privada sandbox, el destino oficial y el modo sandbox; quedó deshabilitado el timbrado de facturas y REP en ambos ambientes. La configuración de producción de timbrado permaneció deshabilitada.
+
+**Resultado:** cuatro cobros, cuatro REP y cuatro pólizas cuadradas; facturas liquidadas. Quedan tres timbres sandbox disponibles para las siguientes pruebas de cancelación fiscal y notas de crédito. La cancelación fiscal de REP pertenece a ese pase posterior.
