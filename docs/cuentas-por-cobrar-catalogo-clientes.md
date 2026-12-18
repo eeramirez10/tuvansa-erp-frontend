@@ -10,6 +10,10 @@ El clic normal abre los cuatro datos fiscales que usa Facturación. **Validar RF
 
 Evidencia local en el backend: `captures/sql/new-version/accounts-receivable/verifica-fiscal-ctrl-confirm.md`. Contrato, diferencias y procedencia SQL: `docs/modules/accounts-receivable/client-fiscal-verification.md` del backend. Esta entrega no equivale a la verificación completa de PROSCAI.
 
+El editor admite las fichas dadas de alta en el catálogo web de desarrollo.
+El régimen fiscal guardado se utiliza como dato efectivo del receptor en
+la vista previa de Sellar.
+
 La ruta `/cuentas-por-cobrar/clientes/:clientId?` reproduce la pantalla
 **Cuentas por cobrar > Catálogo de clientes** de OMNIS. Comparte con Inventarios
 PT la navegación superior, la tarjeta contextual del módulo, la barra de

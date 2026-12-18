@@ -713,3 +713,40 @@ reportó que la biblioteca estaba bloqueada por la sesión abierta.
 
 Quedan pendientes la firma personal para **Cambia Prv** de orden y
 **Autorizar O.C.**, el circuito de movimientos de almacén y el timbrado.
+
+## Cliente permanente FDTEST y Factura Digital Sandbox (18 de diciembre de 2026)
+
+El catálogo admite el editor fiscal de los clientes web con histórico MySQL
+en desarrollo. Factura Digital requiere un único folio FQ autorizado por
+ambiente. Se conservan los XML y UUID archivados tras deshabilitar el timbrado.
+
+| Comprobación | Desarrollo | Piloto |
+| --- | --- | --- |
+| Base oficial | `tuvansa_erp_local` | `tuvansa_erp` en Ubuntu |
+| Cuenta efectiva | `erp-local-admin` | Pendiente de sesión autenticada `sistemas` |
+| Cliente | `FDTEST` · `1600000001` | Pendiente |
+| Razón social, RFC, CP y régimen | XENON INDUSTRIAL ARTICLES · XIA190128J61 · 76343 · 601 | Pendiente |
+| Condiciones | 30 días, crédito $1,000 MXN, sin correo, contacto SOLO PRUEBAS CFDI | Pendiente |
+| Pedido, remisión, factura | `PQ000008` → `RQ000008` → `FQ000005` | Pendiente |
+| Inventario | `01101332`, una pieza surtida, movimiento -1 | Pendiente |
+| Saldo cliente y factura | $0 → $58 MXN, un cargo por $58 | Pendiente |
+| CFDI | G03, PPD, 99, MXN, subtotal $50, IVA $8, total $58 | Pendiente |
+| UUID sandbox | `63b40a5c-9378-416e-bc20-58b80cc94788` | Pendiente |
+| Reintento y saldo del proveedor | Mismo UUID, 9 → 8 → 8 timbres | Pendiente |
+| XML y PDF | Descarga de ambos desde Facturación, cotejo de receptor, importes y UUID en XML, PDF generado de 54,128 bytes | Pendiente |
+
+Se usó el agente 206 (CLIENTES POR ASIGNAR) y precio de prueba de $50 MXN.
+El pedido se autorizó y asignó desde la web y el folio FQ se obtuvo mediante
+**Tiket > Factura**. El movimiento de inventario y el auxiliar conservaron
+la relación con el folio. El documento se reabrió desde **Sellar** con el
+UUID archivado y la descarga XML disponible después de deshabilitar el
+timbrado sandbox. El timbrado de producción permaneció deshabilitado.
+
+REA observó el folio de desarrollo timbrado, el UUID y la leyenda
+Factura Digital Sandbox · Sin validez fiscal en
+`ev_489d2f99f9c969aae00e2db856e48280cdcd038d121e27c22b86acbbf071a86b`.
+Los archivos privados `20261218-fdtest-desarrollo*` en `captures/` de la API
+contienen el ciclo, XML, PDF y capturas. La biblioteca OMNIS
+`C:/PROSCAI/proscai_German - pruebas.LBR` está abierta en la sesión 199.
+REA reportó el archivo bloqueado por el proceso activo. El cotejo conectado
+del editor nativo queda pendiente.
