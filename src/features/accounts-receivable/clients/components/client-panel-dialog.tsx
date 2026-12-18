@@ -5,6 +5,7 @@ import { Link } from "react-router"
 import { paths } from "@/app/router/paths"
 import { ClientCollectionDialog } from "@/features/accounts-receivable/clients/components/client-collection-dialog"
 import { ClientCollectionReversalDialog } from "@/features/accounts-receivable/clients/components/client-collection-reversal-dialog"
+import { ClientPaymentRepDialog } from "@/features/accounts-receivable/clients/components/client-payment-rep-dialog"
 import { clientPanelQueryOptions, clientReversibleCollection, collectionRemissionId } from "@/features/accounts-receivable/clients/logic"
 import type {
   Client,
@@ -163,6 +164,7 @@ function GenericClientPanelDialog({ client, panel, onOpenChange }: ClientPanelDi
   const [activeCollection, setActiveCollection] = useState<{ id: number; number: string; date?: string } | null>(null)
   const [selectedCollectionId, setSelectedCollectionId] = useState<number | null>(null)
   const [activeReversal, setActiveReversal] = useState<number | null>(null)
+  const [activeRep, setActiveRep] = useState<{ id: number; number: string } | null>(null)
   const query = useQuery(clientPanelQueryOptions(client.id, panel, page))
   const result = query.data
   const rows = result?.data.items ?? []
@@ -171,7 +173,7 @@ function GenericClientPanelDialog({ client, panel, onOpenChange }: ClientPanelDi
   const paginated = panel.key === "balance" || panel.key === "movements"
   const showReversal = panel.key === "movements" && rows.some(row => clientReversibleCollection(row) !== null)
   const selectedCollection = showReversal ? clientReversibleCollection(rows.find(row => row.id === selectedCollectionId)) : null
-  const childOpen = Boolean(activeCollection) || activeReversal !== null
+  const childOpen = Boolean(activeCollection) || activeReversal !== null || activeRep !== null
 
   function close(open: boolean) {
     if (!childOpen) onOpenChange(open)
@@ -235,6 +237,8 @@ function GenericClientPanelDialog({ client, panel, onOpenChange }: ClientPanelDi
                 Póliza {selectedCollection.reversal.policyNumber}
               </Link>
             </span>}
+            {showReversal && client.code === "FDTEST" && <Button disabled={!selectedCollection || !!selectedCollection.reversal || childOpen || query.isFetching}
+              onClick={() => { if (selectedCollection) setActiveRep(selectedCollection) }} size="xs" type="button" variant="outline">Timbrar complemento de pago</Button>}
           </div>
           {paginated && (pageCount > 1 || page > 1) && <div className="flex items-center gap-1">
             <Button disabled={page <= 1 || query.isFetching || childOpen} onClick={() => changePage(page - 1)}
@@ -258,6 +262,9 @@ function GenericClientPanelDialog({ client, panel, onOpenChange }: ClientPanelDi
     </DesktopWindowIdentity>}
     {activeReversal !== null && <DesktopWindowIdentity id={`clients:${client.id}:collection-reversal:${activeReversal}`}>
       <ClientCollectionReversalDialog clientId={client.id} collectionId={activeReversal} onClose={() => setActiveReversal(null)} />
+    </DesktopWindowIdentity>}
+    {activeRep && <DesktopWindowIdentity id={`clients:${client.id}:collection-rep:${activeRep.id}`}>
+      <ClientPaymentRepDialog clientId={client.id} collectionId={activeRep.id} number={activeRep.number} readOnly={readOnly} onClose={() => setActiveRep(null)} />
     </DesktopWindowIdentity>}
     </>
   )
