@@ -771,9 +771,16 @@ está saludable en Ubuntu. Firebase sirve el build `7064d1c`, cuyo índice
 El piloto reabrió FQ000008 con la sesión `sistemas` y ese índice.
 
 Los archivos privados `20261218-fdtest-{desarrollo,piloto}*` en `captures/`
-de la API contienen el ciclo, XML, PDF corregidos y capturas. La biblioteca
-OMNIS `C:/PROSCAI/proscai_German - pruebas.LBR` estaba abierta en la sesión
-199. REA reportó el archivo bloqueado por el proceso activo y Windows no
-registró una conexión MySQL establecida. Al consultar el menú nativo se
-observó el error ODBC 2006 «MySQL server has gone away». El cotejo conectado
-del editor nativo queda pendiente. Los dos recorridos web están conformes.
+de la API contienen el ciclo, XML, PDF corregidos y capturas. La sesión
+199 de OMNIS presentó el error ODBC 2006 «MySQL server has gone away».
+El usuario reabrió `C:/PROSCAI/proscai_German - pruebas.LBR` en México y se
+verificó la nueva sesión 375 con conexión MySQL establecida en
+`127.0.0.1:3306`. REA confirmó que el archivo seguía bloqueado por el proceso
+activo. Windows UI Automation observó el Catálogo de clientes con una ficha
+existente y el módulo Facturación con **Sellar** y **Tiket > Factura**
+visibles. El catálogo de esa biblioteca carece del botón **Verifica fiscal**
+en la ficha y del comando correspondiente en el menú Clientes. El editor
+web se verificó mediante la ficha nueva FDTEST en ambos ambientes. Las
+capturas privadas `20261218-fdtest-omnis-375-*` conservan la observación
+nativa. Se comprobó `general_log=OFF` al cerrar el pase. Los dos recorridos
+web están conformes.
