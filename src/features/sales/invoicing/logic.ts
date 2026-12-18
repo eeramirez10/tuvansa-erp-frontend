@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query"
-import type { Invoice, InvoicePanelKey, InvoicePrintCompany } from "@/features/sales/invoicing/model"
+import type { Invoice, InvoicePanelKey, InvoicePrintCompany, SandboxInvoiceStamp } from "@/features/sales/invoicing/model"
 import {
   getFirstInvoice,
   getInvoice,
@@ -65,14 +65,14 @@ export const invoicePanelQueryOptions = (invoiceId: number, key: InvoicePanelKey
   queryFn: ({ signal }) => getInvoicePanel(invoiceId, key, signal),
 })
 
-export const sandboxInvoicePdfQueryOptions = (invoice: Invoice, uuid: string, words: string, company?: InvoicePrintCompany) => queryOptions({
-  queryKey: [...invoiceKeys.sandboxPdf(invoice.id, uuid), company ?? null],
+export const sandboxInvoicePdfQueryOptions = (invoice: Invoice, uuid: string, words: string, provider: SandboxInvoiceStamp["provider"], company?: InvoicePrintCompany) => queryOptions({
+  queryKey: [...invoiceKeys.sandboxPdf(invoice.id, uuid), provider ?? null, company ?? null],
   queryFn: async ({ signal }) => {
     const [{ createOmnisInvoicePdf }, xml] = await Promise.all([
       import("@/features/sales/invoicing/components/invoice-omnis-print-pdf"),
       getSandboxStampedXml(invoice.id, signal),
     ])
-    return createOmnisInvoicePdf(xml, invoice, uuid, words, company)
+    return createOmnisInvoicePdf(xml, invoice, uuid, words, provider, company)
   },
   enabled: Boolean(uuid && words),
   gcTime: 0,

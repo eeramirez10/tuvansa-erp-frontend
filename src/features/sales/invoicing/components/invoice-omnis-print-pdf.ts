@@ -3,7 +3,7 @@ import fonts from "pdfmake/build/vfs_fonts"
 import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces"
 
 import { sandboxInvoicePrintFormat } from "@/features/sales/invoicing/constants"
-import type { Invoice, InvoicePrintCompany } from "@/features/sales/invoicing/model"
+import type { Invoice, InvoicePrintCompany, SandboxInvoiceStamp } from "@/features/sales/invoicing/model"
 import logo from "./tuvansa-invoice-logo.jpg?inline"
 
 pdfMake.addVirtualFileSystem(fonts)
@@ -114,7 +114,7 @@ function seal(label: string, value: string): Content {
   return { stack: [{ text: label }, { text: value, fontSize: 6, wordBreak: "break-all", margin: [14, 0, 4, 2] }] }
 }
 
-export async function createOmnisInvoicePdf(xml: Blob, invoice: Invoice, uuid: string, words: string, company?: InvoicePrintCompany) {
+export async function createOmnisInvoicePdf(xml: Blob, invoice: Invoice, uuid: string, words: string, provider: SandboxInvoiceStamp["provider"], company?: InvoicePrintCompany) {
   const { root, issuer, receiver, stamp, items, taxes } = readFiscalXml(new Uint8Array(await xml.arrayBuffer()), invoice, uuid)
   const total = attr(root, "Total")
   const currency = attr(root, "Moneda")
@@ -153,7 +153,7 @@ export async function createOmnisInvoicePdf(xml: Blob, invoice: Invoice, uuid: s
             + (invoice.deliveryNote ? "    Remisión: " + invoice.deliveryNote : ""), fontSize: 8, bold: true },
           { text: "Método de pago: " + paymentMethod + (paymentMethod === "PPD" ? " - Pago en parcialidades o diferido" : "") },
           { text: "Forma de pago: " + paymentForm + (paymentForm === "99" ? " - Por definir" : "") },
-          { text: "FACTURAMA SANDBOX · SIN VALIDEZ FISCAL", color: "#9b1c1c", bold: true, margin: [0, 3, 0, 0] },
+          { text: `${provider === "factura-digital" ? "FACTURA DIGITAL" : "FACTURAMA"} SANDBOX · SIN VALIDEZ FISCAL`, color: "#9b1c1c", bold: true, margin: [0, 3, 0, 0] },
         ] },
         { width: 116, alignment: "right", stack: [
           { text: "Página: " + page },
