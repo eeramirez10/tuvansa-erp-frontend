@@ -723,30 +723,57 @@ ambiente. Se conservan los XML y UUID archivados tras deshabilitar el timbrado.
 | Comprobación | Desarrollo | Piloto |
 | --- | --- | --- |
 | Base oficial | `tuvansa_erp_local` | `tuvansa_erp` en Ubuntu |
-| Cuenta efectiva | `erp-local-admin` | Pendiente de sesión autenticada `sistemas` |
-| Cliente | `FDTEST` · `1600000001` | Pendiente |
-| Razón social, RFC, CP y régimen | XENON INDUSTRIAL ARTICLES · XIA190128J61 · 76343 · 601 | Pendiente |
-| Condiciones | 30 días, crédito $1,000 MXN, sin correo, contacto SOLO PRUEBAS CFDI | Pendiente |
-| Pedido, remisión, factura | `PQ000008` → `RQ000008` → `FQ000005` | Pendiente |
-| Inventario | `01101332`, una pieza surtida, movimiento -1 | Pendiente |
-| Saldo cliente y factura | $0 → $58 MXN, un cargo por $58 | Pendiente |
-| CFDI | G03, PPD, 99, MXN, subtotal $50, IVA $8, total $58 | Pendiente |
-| UUID sandbox | `63b40a5c-9378-416e-bc20-58b80cc94788` | Pendiente |
-| Reintento y saldo del proveedor | Mismo UUID, 9 → 8 → 8 timbres | Pendiente |
-| XML y PDF | Descarga de ambos desde Facturación, cotejo de receptor, importes y UUID en XML, PDF generado de 54,128 bytes | Pendiente |
+| Cuenta efectiva | `erp-local-admin`, grupo 0, México | `sistemas`, grupo 0, México |
+| Cliente | `FDTEST` · `1600000001` | `FDTEST` · `1600000001` |
+| Razón social, RFC, CP y régimen | XENON INDUSTRIAL ARTICLES · XIA190128J61 · 76343 · 601 | Iguales a desarrollo |
+| Condiciones | 30 días, crédito $1,000 MXN, sin correo, contacto SOLO PRUEBAS CFDI | Iguales a desarrollo |
+| Pedido, remisión, factura | `PQ000008` → `RQ000008` → `FQ000005` | `PQ000010` → `RQ000008` → `FQ000008` |
+| Inventario | `01101332`, almacén `01`, una pieza surtida, movimiento -1 | `01101332`, almacén `15`, una pieza surtida, movimiento -1 |
+| Saldo cliente y factura | $0 → $58 MXN, un cargo por $58, crédito disponible $942 | $0 → $58 MXN, un cargo por $58, crédito disponible $942 |
+| CFDI | G03, PPD, 99, MXN, subtotal $50, IVA $8, total $58 | Iguales a desarrollo |
+| UUID sandbox | `63b40a5c-9378-416e-bc20-58b80cc94788` | `520272f1-599b-4e02-93d0-92363054432d` |
+| Reintento y saldo del proveedor | Mismo UUID, 9 → 8 → 8 timbres | Mismo UUID, 8 → 7 → 7 timbres |
+| XML y PDF | Descarga de ambos desde Facturación, UUID y cifras cotejados, PDF de 54,296 bytes | Descarga de ambos desde Facturación, UUID y cifras cotejados, PDF de 54,435 bytes |
 
 Se usó el agente 206 (CLIENTES POR ASIGNAR) y precio de prueba de $50 MXN.
-El pedido se autorizó y asignó desde la web y el folio FQ se obtuvo mediante
-**Tiket > Factura**. El movimiento de inventario y el auxiliar conservaron
-la relación con el folio. El documento se reabrió desde **Sellar** con el
-UUID archivado y la descarga XML disponible después de deshabilitar el
-timbrado sandbox. El timbrado de producción permaneció deshabilitado.
+Cada pedido se autorizó y asignó desde la web y cada folio FQ se obtuvo
+mediante **Tiket > Factura**. Se eligió G03 en **Sellar** para cada CFDI.
+Los movimientos de inventario y los auxiliares conservaron la relación con
+sus folios. Las facturas se conservaron a crédito para Cobranza. Los IDs y
+folios de remisión repetidos corresponden a bases distintas.
 
-REA observó el folio de desarrollo timbrado, el UUID y la leyenda
-Factura Digital Sandbox · Sin validez fiscal en
-`ev_489d2f99f9c969aae00e2db856e48280cdcd038d121e27c22b86acbbf071a86b`.
-Los archivos privados `20261218-fdtest-desarrollo*` en `captures/` de la API
-contienen el ciclo, XML, PDF y capturas. La biblioteca OMNIS
-`C:/PROSCAI/proscai_German - pruebas.LBR` está abierta en la sesión 199.
-REA reportó el archivo bloqueado por el proceso activo. El cotejo conectado
-del editor nativo queda pendiente.
+La configuración privada del backend principal se cargó en ambos ambientes
+con la misma llave sandbox. En piloto se comprobó que `FQ000006` carecía de
+timbrado habilitado mientras `FQ000008` estaba listo. Tras los reintentos,
+se deshabilitó el timbrado sandbox en ambos ambientes. Se reabrieron ambas
+facturas y ya timbradas conservaron UUID, XML, PDF y saldo. El timbrado de
+producción permaneció deshabilitado.
+Una consulta final de los CFDI emitidos en Factura Digital Sandbox devolvió
+un único comprobante vigente por cada folio y siete timbres disponibles.
+
+El PDF inicialmente indicaba Facturama en la cabecera. Se corrigió el
+generador para identificar el proveedor archivado. Se verificaron los dos
+PDF con la leyenda **FACTURA DIGITAL SANDBOX · SIN VALIDEZ FISCAL** y sus
+importes. El navegador del piloto conservó temporalmente el índice de la
+publicación anterior; la recarga del índice actualizado permitió descargar
+el PDF desde **Imprimir**.
+
+| Evidencia REA tras deshabilitar el timbrado | Identificador |
+| --- | --- |
+| Desarrollo, FQ000005 | `ev_1eebf25a32529e1569e8aaaa1ebbb58977b39078d6499a2f515c16956a664287` |
+| Piloto, FQ000008 | `ev_603704c95dbd806406e9328ca073a46de90df7a2542e481a441d4df7806df3df` |
+
+La API pasó lint, build y 574 de 574 pruebas. El frontend pasó lint,
+typecheck y build. La imagen `tuvansa-erp-api:05d69a73eebb6aedff885d20983b369f4600ddde`
+está saludable en Ubuntu. Firebase sirve el build `7064d1c`, cuyo índice
+`index-XrYLoYzJ.js` coincide con el SHA-256 local
+`284f763bb14b954c6d336dd9ac6714a930481048a63b7a46b58dd6c3d8dc67a4`.
+El piloto reabrió FQ000008 con la sesión `sistemas` y ese índice.
+
+Los archivos privados `20261218-fdtest-{desarrollo,piloto}*` en `captures/`
+de la API contienen el ciclo, XML, PDF corregidos y capturas. La biblioteca
+OMNIS `C:/PROSCAI/proscai_German - pruebas.LBR` estaba abierta en la sesión
+199. REA reportó el archivo bloqueado por el proceso activo y Windows no
+registró una conexión MySQL establecida. Al consultar el menú nativo se
+observó el error ODBC 2006 «MySQL server has gone away». El cotejo conectado
+del editor nativo queda pendiente. Los dos recorridos web están conformes.
